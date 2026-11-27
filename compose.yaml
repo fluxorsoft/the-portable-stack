@@ -1,0 +1,38 @@
+# The lab's database: PostgreSQL 16 in Docker, outside the Kubernetes cluster.
+# It plays the part of a managed database (like Cloud SQL) that pipelines connect to.
+#
+#   docker compose up -d --wait   start it and wait until it is ready
+#   docker compose down           stop it (the data stays in the volume)
+#   docker compose down -v        stop it and delete the data
+#
+# From your laptop: localhost:55432. From pods in the kind cluster: gift-postgres:5432.
+name: kfp-anywhere
+
+services:
+  postgres:
+    image: postgres:16.11
+    container_name: gift-postgres
+    command: ["postgres", "-c", "timezone=UTC"]   # dates are cut at midnight UTC, as in BigQuery
+    environment:
+      POSTGRES_DB: gift
+      POSTGRES_USER: gift
+      POSTGRES_PASSWORD: ${GIFT_PG_PASSWORD:-gift-dev-only}   # a dev default: set GIFT_PG_PASSWORD to change it
+    ports:
+      - "55432:5432"
+    volumes:
+      - gift-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gift -d gift"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks:
+      - kind
+    restart: unless-stopped
+
+volumes:
+  gift-pgdata:
+
+networks:
+  kind:
+    external: true   # the network the kind cluster (gift-kfp) runs on

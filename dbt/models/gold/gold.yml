@@ -1,0 +1,43 @@
+version: 2
+
+models:
+  - name: feature_dates
+    description: "The weekly snapshot times (Mondays 00:00 UTC). Every feature table has one row per customer per snapshot."
+  - name: customer_profile_features
+    description: "Feature table: country, loyalty tier, email opt-in and tenure at each snapshot, from the silver history."
+    data_tests:
+      - unique_combination: { arguments: { columns: [customer_id, feature_timestamp] } }
+    columns:
+      - name: customer_id
+        data_tests: [not_null]
+      - name: feature_timestamp
+        description: "The snapshot: values are as they were at this time"
+        data_tests: [not_null]
+  - name: order_features
+    description: "Feature table: orders, spend, returns and categories before each snapshot."
+    data_tests:
+      - unique_combination: { arguments: { columns: [customer_id, feature_timestamp] } }
+    columns:
+      - name: days_since_last_order
+        description: "Days from the last order to the snapshot (null: never ordered)"
+  - name: engagement_features
+    description: "Feature table: website visits and actions in the 7 to 90 days before each snapshot."
+    data_tests:
+      - unique_combination: { arguments: { columns: [customer_id, feature_timestamp] } }
+  - name: support_features
+    description: "Feature table: support tickets, complaints, open tickets and resolution times before each snapshot."
+    data_tests:
+      - unique_combination: { arguments: { columns: [customer_id, feature_timestamp] } }
+  - name: lapse_entities
+    description: "Entity table for training: customer_id, snapshot_date (the cut-off) and the label lapsed."
+    data_tests:
+      - unique_combination: { arguments: { columns: [customer_id, snapshot_date] } }
+    columns:
+      - name: lapsed
+        description: "1 = no order in the 90 days after snapshot_date, 0 = ordered again"
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+                quote: false

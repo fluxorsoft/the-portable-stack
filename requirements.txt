@@ -1,0 +1,5 @@
+# Tools for the data layer. Install into .venv: .venv/Scripts/pip install -r requirements.txt
+numpy==2.4.6                # the data generator (same versions as the BigQuery books, so the data is identical)
+pyarrow==26.0.1             # reads and writes the parquet files
+psycopg[binary]==3.3.9      # loads bronze into PostgreSQL
+-r dbt/requirements.txt     # dbt Core with the PostgreSQL adapter

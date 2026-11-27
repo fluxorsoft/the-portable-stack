@@ -1,0 +1,15 @@
+version: 2
+
+sources:
+  - name: bronze
+    schema: bronze
+    description: "Loaded by data/load_bronze.py (in a real platform: CDC, a message queue, Kafka Connect and dlt). dbt reads it; it never writes bronze."
+    tables:
+      - name: cdc_customers
+        description: "Datastream (append-only) from the customers table in Cloud SQL: one row per change"
+      - name: events_web
+        description: "Pub/Sub subscription on the web-events topic: one row per message"
+      - name: kafka_orders
+        description: "Kafka Connect sink on topic retail.orders: one row per record"
+      - name: api_support_tickets
+        description: "dlt from the helpdesk API: one row per ticket version per load"

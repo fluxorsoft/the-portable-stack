@@ -1,0 +1,48 @@
+version: 2
+
+models:
+  - name: customer_changes
+    description: "Silver job 1: every change to a customer once, by its Datastream change ID; late arrivals land."
+    columns:
+      - name: change_id
+        description: "Datastream's ID of the change"
+        data_tests: [unique, not_null]
+      - name: customer_id
+        data_tests: [not_null]
+      - name: changed_at
+        description: "When the change happened in Cloud SQL (not when it arrived)"
+        data_tests: [not_null]
+  - name: customers_history
+    description: "Silver jobs 2 and 3: customer history as intervals (valid_from, valid_to); a DELETE ends the record."
+    columns:
+      - name: customer_id
+        data_tests: [not_null]
+      - name: valid_from
+        data_tests: [not_null]
+  - name: orders
+    description: "One row per order event (placed or returned), deduplicated by Kafka topic, partition and offset."
+    data_tests:
+      - unique_combination: { arguments: { columns: [order_id, event_type] } }
+    columns:
+      - name: order_id
+        data_tests: [not_null]
+      - name: customer_id
+        data_tests: [not_null]
+      - name: event_time
+        data_tests: [not_null]
+  - name: order_lines
+    description: "One row per line of a placed order."
+    data_tests:
+      - unique_combination: { arguments: { columns: [order_id, line_number] } }
+  - name: web_events
+    description: "One row per web event, deduplicated by Pub/Sub message ID."
+    columns:
+      - name: message_id
+        data_tests: [unique, not_null]
+      - name: customer_id
+        data_tests: [not_null]
+  - name: support_tickets
+    description: "One row per support ticket: opened_at and, once resolved, resolved_at."
+    columns:
+      - name: ticket_id
+        data_tests: [unique, not_null]

@@ -1,0 +1,29 @@
+name: gift_features
+version: "1.0.0"
+profile: gift_features
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages", "logs"]
+
+vars:
+  first_snapshot: "2025-01-06"   # the first weekly feature snapshot (a Monday)
+  late_arrival_days: 3           # incremental silver models re-read this many days of bronze, so late rows land
+  label_days: 90                 # lapsed = no order in the 90 days after the snapshot
+  active_days: 365               # the entity table holds customers who ordered in the year before the snapshot
+  complaints: ["delivery_late", "item_damaged", "refund_request"]
+
+models:
+  gift_features:
+    silver:
+      +schema: silver
+      +tags: ["silver"]
+    gold:
+      +schema: gold
+      +tags: ["gold"]
+
+data_tests:
+  gift_features:
+    +schema: dbt_tests   # only used when you store the rows of a failing test

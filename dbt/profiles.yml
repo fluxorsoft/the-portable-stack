@@ -1,0 +1,16 @@
+# dbt connection to the lab's PostgreSQL (compose.yaml). Run dbt with --profiles-dir . (or copy this to ~/.dbt/).
+# The defaults match compose.yaml. To use another database, set GIFT_PG_HOST, GIFT_PG_PORT, GIFT_PG_DB,
+# GIFT_PG_USER and GIFT_PG_PASSWORD. A pod in the kind cluster uses host gift-postgres and port 5432.
+gift_features:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: "{{ env_var('GIFT_PG_HOST', 'localhost') }}"
+      port: "{{ env_var('GIFT_PG_PORT', '55432') | as_number }}"
+      dbname: "{{ env_var('GIFT_PG_DB', 'gift') }}"
+      user: "{{ env_var('GIFT_PG_USER', 'gift') }}"
+      password: "{{ env_var('GIFT_PG_PASSWORD', 'gift-dev-only') }}"
+      schema: public   # only a default; every model names its own schema
+      threads: 4
+      connect_timeout: 10
