@@ -1,4 +1,4 @@
-"""Chapter 9: promotes a model version to champion in the Kubeflow Model Registry, with a person's approval.
+"""Chapter 16: promotes a model version to champion in the Kubeflow Model Registry, with a person's approval.
 
     python deploy/promote.py --version v1 --approved-by "Priya (retention lead)" --reason "reviewed the test results"
 
@@ -7,7 +7,7 @@ What it does, in order, stopping at the first failure:
      tolerance (the pipeline checked this too, but promotion must never trust that it was run);
   2. marks the old champion "retired" and this version "champion", with who approved it and why;
   3. adds a row to ml.model_approvals in PostgreSQL, a table that is only ever added to.
-In CI (Chapter 14) this runs only after a person approves the GitHub deployment; --approved-by comes from there.
+In CI (Chapter 23) this runs only after a person approves the GitHub deployment; --approved-by comes from there.
 --registry is the registry's address (kubectl -n kubeflow port-forward svc/model-registry-service 8081:8080).
 """
 import argparse

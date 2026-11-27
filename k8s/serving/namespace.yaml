@@ -1,4 +1,4 @@
-# Chapter 10: where served models live, and the identity they run as.
+# Chapter 19: where served models live, and the identity they run as.
 #
 #   kubectl apply -f k8s/serving/namespace.yaml
 #

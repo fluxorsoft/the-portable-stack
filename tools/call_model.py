@@ -1,4 +1,4 @@
-"""Chapter 10: scores live customers with the model KServe is serving, and times each call.
+"""Chapter 19: scores live customers with the model KServe is serving, and times each call.
 
     kubectl -n gift-serving port-forward svc/gift-lapse-risk-predictor 8082:80     # in another terminal
     python tools/call_model.py --customers 200

@@ -1,9 +1,9 @@
-"""Chapter 5: the lapse-risk pipeline on your own Kubeflow Pipelines, in three steps: extract, train, evaluate.
+"""Chapter 10: the lapse-risk pipeline on your own Kubeflow Pipelines, in three steps: extract, train, evaluate.
 
     python pipelines/lapse_pipeline.py                 # compile to lapse_pipeline.yaml
     python pipelines/lapse_pipeline.py --run --wait    # and run it on the KFP at --host
 
-The data comes from PostgreSQL (the gold tables dbt built in Chapter 3). The database password is never in this
+The data comes from PostgreSQL (the gold tables dbt built in Chapter 7). The database password is never in this
 file: each step reads it from the Kubernetes secret `gift-postgres`, which you create once (see the README).
 The split and the model are the same as in Books 1 and 2, so the results can be compared.
 """
@@ -142,7 +142,7 @@ def main(a) -> int:
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--host", default="http://127.0.0.1:8080", help="the KFP address (kubectl port-forward, Chapter 4)")
+    ap.add_argument("--host", default="http://127.0.0.1:8080", help="the KFP address (kubectl port-forward, Chapter 9)")
     ap.add_argument("--run", action="store_true")
     ap.add_argument("--wait", action="store_true")
     ap.add_argument("--cache", action="store_true", help="reuse unchanged steps from earlier runs")

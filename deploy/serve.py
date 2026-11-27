@@ -1,10 +1,10 @@
-"""Chapter 10: writes the KServe InferenceService for the champion in the Kubeflow Model Registry.
+"""Chapter 19: writes the KServe InferenceService for the champion in the Kubeflow Model Registry.
 
     python deploy/serve.py | kubectl apply -f -                         # the champion, all the traffic
-    python deploy/serve.py --canary v2 --percent 10 | kubectl apply -f - # Chapter 11: a new version on 10%
+    python deploy/serve.py --canary v2 --percent 10 | kubectl apply -f - # Chapter 20: a new version on 10%
 
 It asks the registry which version is the champion and where its files are, and prints the YAML. It never decides
-what to serve on its own: what it prints is what the registry says was approved (Chapter 9).
+what to serve on its own: what it prints is what the registry says was approved (Chapter 16).
 """
 import argparse
 import sys
@@ -17,7 +17,7 @@ MODEL = "gift-lapse-risk"
 def storage_uri(mr, version: str) -> str:
     uri = mr.get_model_artifact(MODEL, version).uri
     # KFP records its files as minio://bucket/path; that is the S3 protocol, so KServe reads it as s3://
-    # the model file sits alone in serve/ (Chapter 8), because the XGBoost server wants one model file per folder
+    # the model file sits alone in serve/ (Chapter 10), because the XGBoost server wants one model file per folder
     return "s3://" + uri.split("://", 1)[1].rstrip("/") + "/serve"
 
 

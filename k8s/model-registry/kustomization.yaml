@@ -1,4 +1,4 @@
-# Chapter 9: the Kubeflow Model Registry, keeping its records in the same PostgreSQL as the data (database
+# Chapter 15: the Kubeflow Model Registry, keeping its records in the same PostgreSQL as the data (database
 # model_registry). Upstream ships an overlay that starts a second PostgreSQL; this one uses ours instead.
 # scripts/up.sh does all of this for you. By hand:
 #
