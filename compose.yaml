@@ -1,11 +1,15 @@
-# The lab's database: PostgreSQL 16 in Docker, outside the Kubernetes cluster.
-# It plays the part of a managed database (like Cloud SQL) that pipelines connect to.
+# The lab's database, PostgreSQL 16 in Docker, outside the Kubernetes cluster, and an optional toolbox container.
+# The database plays the part of a managed database (like Cloud SQL, RDS or Azure Database) that pipelines use.
 #
-#   docker compose up -d --wait   start it and wait until it is ready
-#   docker compose down           stop it (the data stays in the volume)
-#   docker compose down -v        stop it and delete the data
+#   docker compose up -d --wait postgres      start the database and wait until it is ready
+#   docker compose down                       stop it (the data stays in the volume)
+#   docker compose down -v                    stop it and delete the data
+#   docker compose --profile tools run --rm toolbox python data/generate.py    run a lab step in the toolbox
 #
-# From your laptop: localhost:55432. From pods in the kind cluster: gift-postgres:5432.
+# From your laptop: localhost:55432. From pods in the kind cluster and from the toolbox: gift-postgres:5432.
+#
+# Keep the project name below as it is, even if you rename the folder: Docker names the data volume after it
+# (kfp-anywhere_gift-pgdata), so a new name would start an empty database.
 name: kfp-anywhere
 
 services:
@@ -29,6 +33,26 @@ services:
     networks:
       - kind
     restart: unless-stopped
+
+  # Python 3.11 with every package in requirements.txt (pinned by constraints.txt), dbt and psql, for readers who
+  # would rather not make a virtual environment. It only starts when you ask for the "tools" profile.
+  toolbox:
+    profiles: ["tools"]
+    build:
+      context: .
+      dockerfile: docker/toolbox.Dockerfile
+      args:
+        PYTHON_IMAGE: python:3.11.14-slim-trixie   # the same as PYTHON_IMAGE in versions.env
+    image: the-portable-stack-toolbox:1
+    working_dir: /work
+    volumes:
+      - .:/work            # your copy of the repository: what the toolbox writes, you see
+    environment:
+      GIFT_PG_HOST: gift-postgres
+      GIFT_PG_PORT: "5432"
+      GIFT_PG_PASSWORD: ${GIFT_PG_PASSWORD:-gift-dev-only}
+    networks:
+      - kind               # the same network as the database and the kind cluster
 
 volumes:
   gift-pgdata:

@@ -1,0 +1,11 @@
+# Shell scripts, the Makefile and the env file must keep Unix line endings, even when cloned on Windows,
+# or bash stops with "$'\r': command not found".
+*.sh          text eol=lf
+Makefile      text eol=lf
+*.env         text eol=lf
+*.Dockerfile  text eol=lf
+*.yaml        text eol=lf
+*.tmpl        text eol=lf
+*.ps1         text eol=crlf
+*.png         binary
+*.parquet     binary

@@ -36,14 +36,15 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--customers", type=int, default=200)
 ap.add_argument("--model", default="http://localhost:8082")
 ap.add_argument("--registry", default="http://localhost:8081")
-ap.add_argument("--db-port", type=int, default=55432)
+ap.add_argument("--db-host", default=os.environ.get("GIFT_PG_HOST", "localhost"))  # the toolbox: gift-postgres
+ap.add_argument("--db-port", type=int, default=int(os.environ.get("GIFT_PG_PORT", "55432")))
 a = ap.parse_args()
 
 host, port = a.registry.rsplit(":", 1)
 mr = ModelRegistry(server_address=host, port=int(port), author="call", is_secure=False)
 champion = next(v for v in mr.get_model_versions("gift-lapse-risk") if v.custom_properties.get("stage") == "champion")
 cols = json.loads(champion.custom_properties["columns"])
-with psycopg.connect(host="localhost", port=a.db_port, dbname="gift", user="gift",
+with psycopg.connect(host=a.db_host, port=a.db_port, dbname="gift", user="gift",
                      password=os.environ.get("GIFT_PG_PASSWORD", "gift-dev-only")) as conn:
     cur = conn.execute(SQL, {"n": a.customers})
     df = pd.DataFrame(cur.fetchall(), columns=[c.name for c in cur.description])

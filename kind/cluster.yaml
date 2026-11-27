@@ -1,0 +1,11 @@
+# The kind cluster for the labs: one node, which runs everything. scripts/up.sh creates it with
+#
+#   kind create cluster --name gift-kfp --config kind/cluster.yaml --image <KIND_NODE_IMAGE from versions.env>
+#
+# You reach the UIs with kubectl port-forward (see the README). To reach them without port-forward, use
+# kind/cluster-nodeports.yaml.tmpl instead (ACCESS=nodeport in scripts/up.sh).
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane
+    image: kindest/node:v1.32.2@sha256:f226345927d7e348497136874b6d207e0b32cc52154ad8323129352923a3142f   # = KIND_NODE_IMAGE

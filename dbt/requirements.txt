@@ -1,2 +1,3 @@
+# dbt Core and its PostgreSQL adapter. Installed by the root requirements.txt.
 dbt-core==1.12.6
 dbt-postgres==1.11.0

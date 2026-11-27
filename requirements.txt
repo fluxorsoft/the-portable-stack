@@ -1,8 +1,16 @@
-# Tools for the data layer. Install into .venv: .venv/Scripts/pip install -r requirements.txt
+# Every Python package the labs use, pinned to the versions they were tested with. Install with the constraints, so
+# the packages these bring are pinned too, and your venv matches the toolbox container exactly:
+#
+#   python -m venv .venv
+#   .venv/bin/pip install -r requirements.txt -c constraints.txt        (Windows: .venv\Scripts\pip)
+#
+# Python 3.11. The pipeline steps run in the cluster and install their own packages (see pipelines/*.py).
 numpy==2.4.6                # the data generator (same versions as the BigQuery books, so the data is identical)
 pyarrow==26.0.1             # reads and writes the parquet files
-psycopg[binary]==3.3.9      # loads bronze into PostgreSQL
+pandas==2.2.3               # tables in memory: tools/call_model.py
+psycopg[binary]==3.3.9      # talks to PostgreSQL: data/load_bronze.py, deploy/promote.py, tools/call_model.py
 -r dbt/requirements.txt     # dbt Core with the PostgreSQL adapter
 kfp==2.18.2                 # writes, compiles and runs the pipelines
 kfp-kubernetes==2.18.2      # lets a pipeline step read a Kubernetes secret (the database password)
 model-registry==0.3.18      # the Kubeflow Model Registry client (Chapter 9)
+ruff==0.17.6                # checks the Python code: ruff check .

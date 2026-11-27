@@ -2,16 +2,16 @@
 #
 #   kubectl apply -f k8s/serving/namespace.yaml
 #
-# The model files are in KFP's own artifact store (S3-compatible). KFP guards it with a NetworkPolicy: only
-# namespaces labelled as Kubeflow profiles may reach it, and only on its S3 port, 8333. The label below opens that
-# one door for this namespace, and nothing else. KServe reads them with
-# the keys in the secret gift-model-store, which you copy from KFP's secret once, never into git:
+# The model files are in KFP's own artifact store, SeaweedFS, which speaks the S3 protocol. KFP guards it with a
+# NetworkPolicy: only namespaces labelled as Kubeflow profiles may reach it, and only on its S3 port, 8333. The
+# label below opens that one door for this namespace, and nothing else. KServe reads the files with the keys in
+# the secret gift-model-store, which scripts/up.sh copies from KFP's secret mlpipeline-minio-artifact (never into
+# git), with four annotations that tell KServe where the store is and how to talk to it:
 #
-#   kubectl -n gift-serving create secret generic gift-model-store \
-#     --from-literal=AWS_ACCESS_KEY_ID="$(kubectl -n kubeflow get secret mlpipeline-minio-artifact -o jsonpath='{.data.accesskey}' | base64 -d)" \
-#     --from-literal=AWS_SECRET_ACCESS_KEY="$(kubectl -n kubeflow get secret mlpipeline-minio-artifact -o jsonpath='{.data.secretkey}' | base64 -d)"
-#   kubectl -n gift-serving annotate secret gift-model-store serving.kserve.io/s3-endpoint=seaweedfs.kubeflow:9000 \
-#     serving.kserve.io/s3-usehttps=0 serving.kserve.io/s3-region=us-east-1
+#   serving.kserve.io/s3-endpoint=seaweedfs.kubeflow:8333     the S3 port of SeaweedFS, in namespace kubeflow
+#   serving.kserve.io/s3-usehttps=0                           plain HTTP inside the cluster
+#   serving.kserve.io/s3-region=us-east-1                     any region will do; S3 clients need one
+#   serving.kserve.io/s3-usevirtualbucket=false               bucket in the path (host/mlpipeline/...), not the name
 apiVersion: v1
 kind: Namespace
 metadata:

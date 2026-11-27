@@ -1,0 +1,186 @@
+#!/usr/bin/env bash
+# Builds the whole lab stack on your laptop, from nothing, with the versions in versions.env:
+#
+#   scripts/up.sh                       (make up)
+#
+#   1. a kind cluster (Kubernetes in Docker), if there is none yet;
+#   2. PostgreSQL in Docker Compose, on the same Docker network as the cluster;
+#   3. Kubeflow Pipelines, with its own artifact store (SeaweedFS);
+#   4. the Kubeflow Model Registry, keeping its records in our PostgreSQL;
+#   5. cert-manager, then KServe in Standard mode;
+#   6. the gift-serving namespace, with the keys KServe needs to read model files;
+#   7. the secrets, from environment variables (or the dev defaults).
+#
+# Safe to run again: each step checks what is there and only adds what is missing. Settings (see scripts/lib.sh):
+#   ACCESS=port-forward | nodeport   how your laptop reaches the UIs (default port-forward)
+#   KFP_UI_PORT, REGISTRY_PORT, MODEL_PORT   the ports on your laptop (default 8080, 8081, 8082)
+#   GIFT_PG_PASSWORD                 the database password (default gift-dev-only, for a laptop only)
+#   KUBECTL_VIA_NODE=1               run kubectl inside the kind node (when antivirus breaks kubectl's TLS)
+# shellcheck source=lib.sh
+. "$(dirname "$0")/lib.sh"
+
+case "$ACCESS" in port-forward|nodeport) ;; *) die "ACCESS must be port-forward or nodeport, not '$ACCESS'" ;; esac
+
+say "Checking your laptop"
+"$ROOT/scripts/check-pins.sh" >/dev/null || "$ROOT/scripts/check-pins.sh"
+for tool in docker kind kubectl curl git; do need "$tool"; done
+docker info >/dev/null 2>&1 || die "Docker is not running: start Docker Desktop (or the Docker service) first"
+mem=$(docker info --format '{{.MemTotal}}')
+note "Docker has $((mem / 1024 / 1024)) MiB of memory (the labs need Docker set to 8 GB; that shows as about 7,600 MiB)"
+if [ "$mem" -lt $((7 * 1024 * 1024 * 1024)) ]; then
+  warn "Docker has less than 7 GiB: pipeline steps will wait in Pending. Give Docker 8 GB (Settings, Resources)."
+fi
+kind_v=$(kind version | awk '{print $2}')
+[ "$kind_v" = "$KIND_VERSION" ] || warn "kind is $kind_v; the labs were tested with $KIND_VERSION"
+
+# --- 1. The kind cluster ----------------------------------------------------------------------------------------
+say "1/8 The kind cluster $CLUSTER_NAME"
+if cluster_exists; then
+  note "already there: kept as it is"
+  if [ "$ACCESS" = "nodeport" ] && ! docker port "$NODE" 30080/tcp >/dev/null 2>&1; then
+    warn "ACCESS=nodeport, but this cluster was made without port mappings. Use port-forward, or run"
+    warn "scripts/down.sh and then ACCESS=nodeport scripts/up.sh (your data stays in PostgreSQL)."
+  fi
+else
+  config="kind/cluster.yaml"
+  if [ "$ACCESS" = "nodeport" ]; then
+    mkdir -p "$RUN_DIR"
+    config="$RUN_DIR/kind-cluster.yaml"
+    sed -e "s|\${KIND_NODE_IMAGE}|$KIND_NODE_IMAGE|" -e "s|\${KFP_UI_PORT}|$KFP_UI_PORT|" \
+        -e "s|\${REGISTRY_PORT}|$REGISTRY_PORT|" -e "s|\${MODEL_PORT}|$MODEL_PORT|" \
+        kind/cluster-nodeports.yaml.tmpl > "$config"
+    note "with ports $KFP_UI_PORT (KFP UI), $REGISTRY_PORT (registry) and $MODEL_PORT (model) on 127.0.0.1"
+  fi
+  kind create cluster --name "$CLUSTER_NAME" --config "$config" --image "$KIND_NODE_IMAGE" --wait 180s
+fi
+# kind made the Docker network "kind"; the database joins it next, so pods reach it as gift-postgres:5432.
+
+# --- 2. PostgreSQL ----------------------------------------------------------------------------------------------
+say "2/8 PostgreSQL (Docker Compose, container gift-postgres)"
+docker compose up -d --wait postgres
+if docker exec gift-postgres psql -U gift -d gift -tAc "select 1 from pg_database where datname = 'model_registry'" \
+   | grep -q 1; then
+  note "database model_registry: already there"
+else
+  docker exec gift-postgres createdb -U gift model_registry
+  note "database model_registry: created (the Model Registry keeps its records in it)"
+fi
+
+# --- 3. Kubeflow Pipelines --------------------------------------------------------------------------------------
+say "3/8 Kubeflow Pipelines $KFP_VERSION (standalone, with SeaweedFS as its artifact store)"
+apply_kustomize "github.com/kubeflow/pipelines/manifests/kustomize/cluster-scoped-resources?ref=$KFP_VERSION"
+kc wait --for condition=established --timeout=120s crd/applications.app.k8s.io
+apply_kustomize "github.com/kubeflow/pipelines/manifests/kustomize/env/platform-agnostic?ref=$KFP_VERSION"
+
+# The database password for pipeline steps: they read it from this secret, never from code.
+cat <<EOF | apply
+apiVersion: v1
+kind: Secret
+metadata: {name: gift-postgres, namespace: kubeflow}
+stringData:
+  password: $(yq_str "$GIFT_PG_PASSWORD")
+EOF
+note "waiting for KFP to start (10 to 15 minutes the first time, while the images download)"
+kc -n kubeflow wait --for=condition=Available deployment --all --timeout=30m
+
+# --- 4. The Kubeflow Model Registry -----------------------------------------------------------------------------
+say "4/8 The Kubeflow Model Registry $MODEL_REGISTRY_VERSION (records in PostgreSQL, database model_registry)"
+cat <<EOF | apply
+apiVersion: v1
+kind: Secret
+metadata: {name: model-registry-db-secrets, namespace: kubeflow}
+stringData:
+  POSTGRES_USER: gift
+  POSTGRES_PASSWORD: $(yq_str "$GIFT_PG_PASSWORD")
+EOF
+apply_kustomize "k8s/model-registry"
+kc -n kubeflow rollout status deployment/model-registry-deployment --timeout=10m
+
+# --- 5. cert-manager, then KServe -------------------------------------------------------------------------------
+say "5/8 cert-manager $CERT_MANAGER_VERSION"
+apply_url "https://github.com/cert-manager/cert-manager/releases/download/$CERT_MANAGER_VERSION/cert-manager.yaml"
+kc -n cert-manager wait --for=condition=Available deployment --all --timeout=10m
+
+say "6/8 KServe $KSERVE_VERSION in Standard mode (plain Kubernetes deployments: no Knative, no Istio)"
+printf 'apiVersion: v1\nkind: Namespace\nmetadata: {name: kserve}\n' | apply   # kserve.yaml expects it to exist
+kserve="https://github.com/kserve/kserve/releases/download/$KSERVE_VERSION"
+apply_url "$kserve/kserve-crds.yaml" --server-side --force-conflicts
+apply_url "$kserve/kserve.yaml" --server-side --force-conflicts
+kc -n kserve wait --for=condition=Available deployment --all --timeout=10m
+# The model servers (ClusterServingRuntimes): KServe's webhook must be answering first, so try a few times.
+retry 12 apply_url "$kserve/kserve-cluster-resources.yaml" --server-side --force-conflicts
+
+# Standard mode, and no Ingress objects (there is no ingress controller on a laptop: we use a port instead).
+# Only the two settings change, in the "deploy" and "ingress" entries of the ConfigMap; kserve.yaml puts the
+# defaults back each time it is applied, so this runs every time, and restarts the controller only on a change.
+deploy=$(kc -n kserve get configmap inferenceservice-config -o jsonpath='{.data.deploy}')
+ingress=$(kc -n kserve get configmap inferenceservice-config -o jsonpath='{.data.ingress}')
+new_deploy=$(printf '%s' "$deploy" | sed -E 's/("defaultDeploymentMode"[[:space:]]*:[[:space:]]*)"[A-Za-z]+"/\1"Standard"/')
+new_ingress=$(printf '%s' "$ingress" | sed -E 's/("disableIngressCreation"[[:space:]]*:[[:space:]]*)false/\1true/')
+if [ "$deploy" = "$new_deploy" ] && [ "$ingress" = "$new_ingress" ]; then
+  note "inferenceservice-config: already Standard mode, no ingress"
+else
+  kc -n kserve patch configmap inferenceservice-config --type merge \
+    -p "{\"data\": {\"deploy\": $(json_str "$new_deploy"), \"ingress\": $(json_str "$new_ingress")}}"
+  kc -n kserve rollout restart deployment/kserve-controller-manager
+  kc -n kserve rollout status deployment/kserve-controller-manager --timeout=5m
+  note "inferenceservice-config: set to Standard mode, no ingress"
+fi
+
+# --- 6. Where served models live --------------------------------------------------------------------------------
+say "7/8 The serving namespace gift-serving, and the keys to KFP's artifact store"
+apply_kustomize "k8s/serving"
+b64d() { base64 -d 2>/dev/null || base64 -D; }   # -D on older macOS
+key=$(kc -n kubeflow get secret mlpipeline-minio-artifact -o jsonpath='{.data.accesskey}' | b64d)
+secret=$(kc -n kubeflow get secret mlpipeline-minio-artifact -o jsonpath='{.data.secretkey}' | b64d)
+cat <<EOF | apply
+apiVersion: v1
+kind: Secret
+metadata:
+  name: gift-model-store
+  namespace: gift-serving
+  annotations:
+    serving.kserve.io/s3-endpoint: seaweedfs.kubeflow:8333
+    serving.kserve.io/s3-usehttps: "0"
+    serving.kserve.io/s3-region: us-east-1
+    serving.kserve.io/s3-usevirtualbucket: "false"
+stringData:
+  AWS_ACCESS_KEY_ID: $(yq_str "$key")
+  AWS_SECRET_ACCESS_KEY: $(yq_str "$secret")
+EOF
+
+# --- 7. Fixed ports on the node ---------------------------------------------------------------------------------
+say "8/8 NodePort services (30080, 30081, 30082), for the toolbox and for ACCESS=nodeport"
+apply_kustomize "k8s/access"
+
+# --- How to reach it --------------------------------------------------------------------------------------------
+say "Done. The stack is up."
+cat <<EOF
+
+  PostgreSQL         localhost:55432, database gift, user gift (from pods and the toolbox: gift-postgres:5432)
+EOF
+if [ "$ACCESS" = "nodeport" ]; then
+  cat <<EOF
+  KFP UI             http://localhost:$KFP_UI_PORT
+  Model Registry     http://localhost:$REGISTRY_PORT/api/model_registry/v1alpha3/registered_models
+  Served model       http://localhost:$MODEL_PORT/v1/models/gift-lapse-risk   (after make serve)
+
+EOF
+else
+  cat <<EOF
+
+  Reach the UIs with kubectl port-forward. Start all three in the background with
+
+      make forward               (or scripts/forward.sh)
+
+  or one at a time, each in its own terminal:
+
+      kubectl -n kubeflow port-forward svc/ml-pipeline-ui $KFP_UI_PORT:80
+      kubectl -n kubeflow port-forward svc/model-registry-service $REGISTRY_PORT:8080
+      kubectl -n gift-serving port-forward svc/gift-lapse-risk-predictor $MODEL_PORT:80   (after make serve)
+
+  Then open http://localhost:$KFP_UI_PORT for the KFP UI.
+
+EOF
+fi
+echo "  Next: make data, then make train (see the README)."
