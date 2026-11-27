@@ -1,0 +1,27 @@
+# Chapter 9: the Kubeflow Model Registry, keeping its records in the same PostgreSQL as the data (database
+# model_registry). Upstream ships an overlay that starts a second PostgreSQL; this one uses ours instead.
+#
+#   docker exec gift-postgres createdb -U gift model_registry
+#   kubectl -n kubeflow create secret generic model-registry-db-secrets \
+#       --from-literal=POSTGRES_USER=gift --from-literal=POSTGRES_PASSWORD=<the password>
+#   kubectl apply -k k8s/model-registry
+#
+# The registry is an alpha Kubeflow component: pinned to one release here, and worth re-checking when you upgrade.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: kubeflow
+
+resources:
+  - https://github.com/kubeflow/model-registry/manifests/kustomize/base?ref=v0.3.18
+
+configMapGenerator:
+  - name: model-registry-db-parameters
+    literals:
+      - POSTGRES_HOST=gift-postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_DB=model_registry
+generatorOptions:
+  disableNameSuffixHash: true
+
+patches:
+  - path: registry-uses-our-postgres.yaml
