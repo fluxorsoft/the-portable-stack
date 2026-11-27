@@ -86,7 +86,9 @@ def train(data: Input[Dataset], train_until: str, evaluate_until: str, max_depth
     booster = clf.get_booster()
     booster.feature_names = None
     booster.feature_types = None
-    booster.save_model(os.path.join(model.path, "model.bst"))
+    # a model server wants the model alone in its folder, so it goes in serve/ and columns.json stays beside it
+    os.makedirs(os.path.join(model.path, "serve"), exist_ok=True)
+    booster.save_model(os.path.join(model.path, "serve", "model.bst"))
     with open(os.path.join(model.path, "columns.json"), "w") as f:
         json.dump(list(x.columns), f)
 
@@ -106,7 +108,7 @@ def evaluate(data: Input[Dataset], model: Input[Model], evaluate_until: str, met
     x = pd.get_dummies(test.drop(columns=["customer_id", "snapshot_date", "lapsed"]), columns=["country", "loyalty_tier"],
                        dtype=float).reindex(columns=cols, fill_value=0.0).astype(float)
     booster = xgb.Booster()
-    booster.load_model(os.path.join(model.path, "model.bst"))
+    booster.load_model(os.path.join(model.path, "serve", "model.bst"))
     p = booster.predict(xgb.DMatrix(x.values))  # plain lists, exactly as a model server will send them
     y = test["lapsed"].astype(int)
     auc = float(roc_auc_score(y, p))
@@ -143,14 +145,19 @@ def gate(registry: str, model_name: str, candidate_auc: float, min_auc: float, m
 
 @dsl.component(base_image=BASE, packages_to_install=REGISTRY)
 def register(registry: str, model_name: str, candidate_auc: float, model: Input[Model], run_id: str) -> str:
-    """Adds a new version to the Kubeflow Model Registry, with stage "candidate", its score, and where its files are."""
+    """Adds a new version to the Kubeflow Model Registry, with stage "candidate", its score, where its files are, and
+    the order of its inputs (so anyone calling the served model can build a customer's list without the files)."""
+    import os
+
     from model_registry import ModelRegistry
+    columns = open(os.path.join(model.path, "columns.json")).read()
     mr = ModelRegistry(server_address=registry, port=8080, author="gift-pipelines", is_secure=False)
     existing = list(mr.get_model_versions(model_name)) if mr.get_registered_model(model_name) else []
     version = f"v{len(existing) + 1}"
     mr.register_model(model_name, model.uri, version=version, model_format_name="xgboost", model_format_version="2",
                       description=f"test AUC {candidate_auc:.4f}; pipeline run {run_id}",
-                      metadata={"stage": "candidate", "test_roc_auc": f"{candidate_auc:.4f}", "pipeline_run": run_id})
+                      metadata={"stage": "candidate", "test_roc_auc": f"{candidate_auc:.4f}", "pipeline_run": run_id,
+                                "columns": columns})
     print(f"registered {model_name} {version}: {model.uri}")
     return version
 
@@ -161,12 +168,12 @@ def training_pipeline(db_host: str = "gift-postgres", registry: str = REGISTRY_H
                       learning_rate: float = 0.1, min_auc: float = 0.85, margin: float = 0.005):
     c = with_password(check_contract(host=db_host, until=until)).set_display_name("check the data contract")
     rows = with_password(extract(host=db_host, sql=TRAINING_SQL, until=until)).after(c)
-    rows.set_display_name("extract from PostgreSQL").set_memory_limit("4G")
+    rows.set_display_name("extract from PostgreSQL").set_memory_request("1G").set_memory_limit("3G")
     t = train(data=rows.outputs["data"], train_until=train_until, evaluate_until=evaluate_until,
               max_depth=max_depth, learning_rate=learning_rate)
-    t.set_display_name("train XGBoost").set_cpu_limit("2").set_memory_limit("4G")
+    t.set_display_name("train XGBoost").set_cpu_limit("2").set_memory_request("1G").set_memory_limit("3G")
     e = evaluate(data=rows.outputs["data"], model=t.outputs["model"], evaluate_until=evaluate_until)
-    e.set_display_name("evaluate on the test weeks").set_memory_limit("4G")
+    e.set_display_name("evaluate on the test weeks").set_memory_request("1G").set_memory_limit("3G")
     g = gate(registry=registry, model_name="gift-lapse-risk", candidate_auc=e.outputs["Output"], min_auc=min_auc,
              margin=margin).set_display_name("compare with the champion")
     with dsl.If(g.output == "pass", name="only-if-the-gate-passed"):

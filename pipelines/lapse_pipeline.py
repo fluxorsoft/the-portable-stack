@@ -75,7 +75,13 @@ def train(data: Input[Dataset], train_until: str, evaluate_until: str, model: Ou
     metrics.log_metric("evaluation_roc_auc", round(float(auc), 4))
     metrics.log_metric("trees", int(clf.best_iteration) + 1)
     os.makedirs(model.path, exist_ok=True)
-    clf.get_booster().save_model(os.path.join(model.path, "model.bst"))
+    # A model server sends plain lists without names, and wants the model alone in its folder: names are dropped,
+    # the model goes in serve/, and columns.json keeps the order beside it.
+    booster = clf.get_booster()
+    booster.feature_names = None
+    booster.feature_types = None
+    os.makedirs(os.path.join(model.path, "serve"), exist_ok=True)
+    booster.save_model(os.path.join(model.path, "serve", "model.bst"))
     with open(os.path.join(model.path, "columns.json"), "w") as f:
         json.dump(list(x.columns), f)
 
@@ -95,8 +101,8 @@ def evaluate(data: Input[Dataset], model: Input[Model], evaluate_until: str, met
     x = pd.get_dummies(test.drop(columns=["customer_id", "snapshot_date", "lapsed"]), columns=["country", "loyalty_tier"],
                        dtype=float).reindex(columns=cols, fill_value=0.0).astype(float)
     booster = xgb.Booster()
-    booster.load_model(os.path.join(model.path, "model.bst"))
-    p = booster.predict(xgb.DMatrix(x.values, feature_names=cols))
+    booster.load_model(os.path.join(model.path, "serve", "model.bst"))
+    p = booster.predict(xgb.DMatrix(x.values))
     y = test["lapsed"].astype(int)
     auc = float(roc_auc_score(y, p))
     metrics.log_metric("test_roc_auc", round(auc, 4))
@@ -111,11 +117,11 @@ def lapse_pipeline(db_host: str = "gift-postgres", until: str = "2026-08-10", tr
                    evaluate_until: str = "2026-06-01"):
     rows = extract(host=db_host, sql=TRAINING_SQL, until=until).set_display_name("extract from PostgreSQL")
     kubernetes.use_secret_as_env(rows, secret_name="gift-postgres", secret_key_to_env={"password": "PGPASSWORD"})
-    rows.set_memory_limit("4G")
+    rows.set_memory_request("1G").set_memory_limit("3G")
     t = train(data=rows.outputs["data"], train_until=train_until, evaluate_until=evaluate_until)
-    t.set_display_name("train XGBoost").set_cpu_limit("2").set_memory_limit("4G")
+    t.set_display_name("train XGBoost").set_cpu_limit("2").set_memory_request("1G").set_memory_limit("3G")
     e = evaluate(data=rows.outputs["data"], model=t.outputs["model"], evaluate_until=evaluate_until)
-    e.set_display_name("evaluate on the test weeks").set_memory_limit("4G")
+    e.set_display_name("evaluate on the test weeks").set_memory_request("1G").set_memory_limit("3G")
 
 
 def main(a) -> int:

@@ -1,0 +1,4 @@
+candidate gift-lapse-risk v3: test AUC 0.9105
+champion: v2, test AUC 0.9105
+registry: v3 is champion, v2 retired
+approval recorded in ml.model_approvals

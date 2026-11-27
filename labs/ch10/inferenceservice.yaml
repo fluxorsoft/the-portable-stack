@@ -1,0 +1,21 @@
+apiVersion: serving.kserve.io/v1beta1
+kind: InferenceService
+metadata:
+  name: gift-lapse-risk
+  namespace: gift-serving
+  labels:
+    model-version: "v3"
+  annotations:
+    gift/champion: "v3"
+spec:
+  predictor:
+    serviceAccountName: gift-serving
+    minReplicas: 1
+    maxReplicas: 2
+    model:
+      modelFormat:
+        name: xgboost
+      storageUri: s3://mlpipeline/v2/artifacts/gift-lapse-risk-full/f5cd4f35-f8c5-44f0-a831-c10882d5d3f6/train/27d57ac2-e74d-4f8b-b8e5-a19e9e0162eb/model/serve
+      resources:
+        requests: {cpu: 100m, memory: 256Mi}
+        limits: {cpu: "1", memory: 1Gi}

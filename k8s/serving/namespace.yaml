@@ -1,0 +1,28 @@
+# Chapter 10: where served models live, and the identity they run as.
+#
+#   kubectl apply -f k8s/serving/namespace.yaml
+#
+# The model files are in KFP's own artifact store (S3-compatible). KFP guards it with a NetworkPolicy: only
+# namespaces labelled as Kubeflow profiles may reach it, and only on its S3 port, 8333. The label below opens that
+# one door for this namespace, and nothing else. KServe reads them with
+# the keys in the secret gift-model-store, which you copy from KFP's secret once, never into git:
+#
+#   kubectl -n gift-serving create secret generic gift-model-store \
+#     --from-literal=AWS_ACCESS_KEY_ID="$(kubectl -n kubeflow get secret mlpipeline-minio-artifact -o jsonpath='{.data.accesskey}' | base64 -d)" \
+#     --from-literal=AWS_SECRET_ACCESS_KEY="$(kubectl -n kubeflow get secret mlpipeline-minio-artifact -o jsonpath='{.data.secretkey}' | base64 -d)"
+#   kubectl -n gift-serving annotate secret gift-model-store serving.kserve.io/s3-endpoint=seaweedfs.kubeflow:9000 \
+#     serving.kserve.io/s3-usehttps=0 serving.kserve.io/s3-region=us-east-1
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gift-serving
+  labels:
+    app.kubernetes.io/part-of: kubeflow-profile   # lets KServe read model files from KFP's store (port 8333 only)
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: gift-serving
+  namespace: gift-serving
+secrets:
+  - name: gift-model-store
