@@ -34,8 +34,8 @@ ORDER BY md5(o.customer_id) LIMIT %(n)s
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--customers", type=int, default=200)
-ap.add_argument("--model", default="http://localhost:8082")
-ap.add_argument("--registry", default="http://localhost:8081")
+ap.add_argument("--model", default="http://127.0.0.1:8082")
+ap.add_argument("--registry", default="http://127.0.0.1:8081")
 ap.add_argument("--db-host", default=os.environ.get("GIFT_PG_HOST", "localhost"))  # the toolbox: gift-postgres
 ap.add_argument("--db-port", type=int, default=int(os.environ.get("GIFT_PG_PORT", "55432")))
 a = ap.parse_args()

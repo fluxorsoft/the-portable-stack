@@ -52,6 +52,7 @@ else
     note "with ports $KFP_UI_PORT (KFP UI), $REGISTRY_PORT (registry) and $MODEL_PORT (model) on 127.0.0.1"
   fi
   kind create cluster --name "$CLUSTER_NAME" --config "$config" --image "$KIND_NODE_IMAGE" --wait 180s
+  internal_kubeconfig
 fi
 # kind made the Docker network "kind"; the database joins it next, so pods reach it as gift-postgres:5432.
 
@@ -68,9 +69,11 @@ fi
 
 # --- 3. Kubeflow Pipelines --------------------------------------------------------------------------------------
 say "3/8 Kubeflow Pipelines $KFP_VERSION (standalone, with SeaweedFS as its artifact store)"
-apply_kustomize "github.com/kubeflow/pipelines/manifests/kustomize/cluster-scoped-resources?ref=$KFP_VERSION"
+kfp=$(fetch_manifests kubeflow/pipelines "$KFP_VERSION" manifests/kustomize)
+note "manifests: github.com/kubeflow/pipelines at $KFP_VERSION, in $kfp"
+apply_kustomize "$kfp/cluster-scoped-resources"
 kc wait --for condition=established --timeout=120s crd/applications.app.k8s.io
-apply_kustomize "github.com/kubeflow/pipelines/manifests/kustomize/env/platform-agnostic?ref=$KFP_VERSION"
+apply_kustomize "$kfp/env/platform-agnostic"
 
 # The database password for pipeline steps: they read it from this secret, never from code.
 cat <<EOF | apply
@@ -81,7 +84,22 @@ stringData:
   password: $(yq_str "$GIFT_PG_PASSWORD")
 EOF
 note "waiting for KFP to start (10 to 15 minutes the first time, while the images download)"
-kc -n kubeflow wait --for=condition=Available deployment --all --timeout=30m
+# KFP's UI needs a signing key, which a one-off Job makes, and KFP gives that Job 5 minutes (activeDeadlineSeconds).
+# On a first install, with a dozen images downloading at once, it can run out of time before its own image has
+# arrived, and then the UI never starts ("couldn't find key signing-secret in Secret
+# kubeflow/ml-pipeline-ui-tensorboard-proxy"). So a failed Job is deleted and made again: its image is there by then.
+deadline=$(( $(date +%s) + 30 * 60 ))
+until kc -n kubeflow wait --for=condition=Available deployment --all --timeout=20s >/dev/null 2>&1; do
+  for job in $(kc -n kubeflow get jobs -o name | grep signing-key-init); do
+    if [ "$(kc -n kubeflow get "$job" -o jsonpath='{.status.conditions[?(@.type=="Failed")].status}')" = True ]; then
+      note "$job ran out of time while the images downloaded: making it again"
+      kc -n kubeflow delete "$job" --wait
+      apply_kustomize "$kfp/env/platform-agnostic" >/dev/null
+    fi
+  done
+  [ "$(date +%s)" -lt "$deadline" ] || die "KFP did not start in 30 minutes: see make status, and its pods"
+done
+kc -n kubeflow get deployments --no-headers | awk '{printf "    %-40s %s\n", $1, $2}'
 
 # --- 4. The Kubeflow Model Registry -----------------------------------------------------------------------------
 say "4/8 The Kubeflow Model Registry $MODEL_REGISTRY_VERSION (records in PostgreSQL, database model_registry)"
@@ -107,8 +125,19 @@ kserve="https://github.com/kserve/kserve/releases/download/$KSERVE_VERSION"
 apply_url "$kserve/kserve-crds.yaml" --server-side --force-conflicts
 apply_url "$kserve/kserve.yaml" --server-side --force-conflicts
 kc -n kserve wait --for=condition=Available deployment --all --timeout=10m
-# The model servers (ClusterServingRuntimes): KServe's webhook must be answering first, so try a few times.
-retry 12 apply_url "$kserve/kserve-cluster-resources.yaml" --server-side --force-conflicts
+# The model servers (ClusterServingRuntimes) and the LLM configs. KServe's webhook must be answering first, so try
+# a few times. One document is left out: in v0.21.0 the LLM config kserve-config-sglang-template uses a field
+# (.Spec.TrustRemoteCode) that v0.21.0's own webhook does not know, so the webhook refuses it ("can't evaluate field
+# TrustRemoteCode") and the whole apply fails. It is for serving LLMs with SGLang, which these labs never do.
+mkdir -p "$RUN_DIR"
+curl -fsSL "$kserve/kserve-cluster-resources.yaml" | awk -v skip=kserve-config-sglang-template '
+  function flush() { if (doc != "" && doc !~ ("\n  name: " skip "\n")) printf "%s", doc; doc = "" }
+  /^---$/ { flush(); doc = $0 "\n"; next }
+  { doc = doc $0 "\n" }
+  END { flush() }' > "$RUN_DIR/kserve-cluster-resources.yaml"
+grep -q "name: kserve-xgbserver" "$RUN_DIR/kserve-cluster-resources.yaml" || die "the KServe file looks wrong"
+apply_file() { local f=$1; shift; apply "$@" < "$f"; }   # reads the file again on each try
+retry 12 apply_file "$RUN_DIR/kserve-cluster-resources.yaml" --server-side --force-conflicts
 
 # Standard mode, and no Ingress objects (there is no ingress controller on a laptop: we use a port instead).
 # Only the two settings change, in the "deploy" and "ingress" entries of the ConfigMap; kserve.yaml puts the

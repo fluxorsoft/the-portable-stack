@@ -24,6 +24,7 @@ REGISTRY_PORT="${REGISTRY_PORT:-8081}"                # the Model Registry on yo
 MODEL_PORT="${MODEL_PORT:-8082}"                      # the served model on your laptop
 GIFT_PG_PASSWORD="${GIFT_PG_PASSWORD:-gift-dev-only}" # the database password (a dev default; never use it for real)
 KUBECTL_VIA_NODE="${KUBECTL_VIA_NODE:-0}"             # 1: run kubectl inside the kind node (see Troubleshooting)
+KIND_INTERNAL="${KIND_INTERNAL:-0}"                   # 1: in the runner container, on the kind network (README)
 export GIFT_PG_PASSWORD
 
 NODE="${CLUSTER_NAME}-control-plane"                  # the Docker container that is the kind node
@@ -54,6 +55,61 @@ apply() { kc apply "$@" -f -; }
 # Builds a kustomization (a folder here, or a GitHub URL) and applies it.
 apply_kustomize() { kubectl kustomize "$1" | apply; }
 
+# Fetches one folder of a GitHub repository at a tag into .run/manifests (a shallow, sparse clone: only that
+# folder's files), once, and prints where it is. kubectl kustomize can fetch a github.com URL itself, but it clones
+# the whole repository into a temporary folder each time, and gives git 27 seconds to check it out. The KFP
+# repository, and the Argo Workflows repository that KFP's manifests name, are big enough to miss that
+# ("hit 27s timeout running git checkout FETCH_HEAD"), and then nothing is applied.
+#
+# MANIFESTS_DIR sets where the copies go (default .run/manifests). The runner container sets it to a folder inside
+# the container, because git is slow on a folder shared from Windows.
+MANIFESTS_DIR="${MANIFESTS_DIR:-$RUN_DIR/manifests}"
+fetch_manifests() {  # fetch_manifests <owner/repo> <tag or commit> <folder in the repository>
+  local repo=$1 ref=$2 path=$3 dir
+  dir="$MANIFESTS_DIR/${repo//\//_}-$ref"
+  if [ ! -e "$dir/.fetched" ]; then
+    rm -rf "$dir"
+    mkdir -p "$dir"
+    # init and fetch, rather than clone --branch, so that a commit works as well as a tag
+    git -C "$dir" init --quiet </dev/null >&2
+    git -C "$dir" remote add origin "https://github.com/$repo.git" </dev/null >&2
+    git -C "$dir" config core.autocrlf false   # the files exactly as upstream wrote them, even on Windows
+    git -C "$dir" sparse-checkout set --cone "$path" </dev/null >&2
+    git -C "$dir" fetch --quiet --depth 1 --filter=blob:none origin "$ref" </dev/null >&2 \
+      || { rm -rf "$dir"; die "could not fetch github.com/$repo at $ref"; }
+    git -C "$dir" -c advice.detachedHead=false checkout --quiet FETCH_HEAD </dev/null >&2 \
+      || die "could not check out github.com/$repo at $ref"
+    touch "$dir/.fetched"
+  elif [ ! -d "$dir/$path" ]; then
+    git -C "$dir" sparse-checkout add "$path" </dev/null >&2
+  fi
+  [ -d "$dir/$path" ] || die "github.com/$repo at $ref has no folder $path"
+  localize_github_bases "$dir/$path" || die "could not fetch the GitHub folders that $repo/$path names"
+  printf '%s/%s' "$dir" "$path"
+}
+
+# The folder may name other GitHub folders as kustomize bases ("- https://github.com/<owner>/<repo>/<folder>?ref=
+# <tag>"; KFP names Argo Workflows' manifests that way). Each is fetched the same way, and the line is changed to the
+# local copy, so kubectl kustomize never clones anything itself. This changes only the copies, never this repository.
+localize_github_bases() {  # localize_github_bases <folder>
+  local f url rest owner repo folder ref copy target
+  { grep -rlE --include=kustomization.yaml '^[[:space:]]*-[[:space:]]*https://github\.com/' "$1" || true; } \
+    | while read -r f; do
+        sed -nE 's/^[[:space:]]*-[[:space:]]*(https:\/\/github\.com\/[^[:space:]]+).*/\1/p' "$f" | while read -r url; do
+          rest=${url#https://github.com/}
+          owner=${rest%%/*}; rest=${rest#*/}
+          repo=${rest%%/*}; rest=${rest#*/}
+          folder=${rest%%\?*}
+          ref=${rest#*ref=}; ref=${ref%%&*}
+          copy=$(fetch_manifests "$owner/$repo" "$ref" "$folder") || exit 1
+          # kustomize wants a relative path: up from the kustomization's folder to MANIFESTS_DIR, then down
+          target=$(dirname "${f#"$MANIFESTS_DIR"/}" | sed -E 's|[^/]+|..|g')/${copy#"$MANIFESTS_DIR"/}
+          sed -i.bak "s|$url|$target|" "$f"
+          rm -f "$f.bak"
+        done
+      done
+}
+
 # Downloads a release file and applies it. Extra arguments go to kubectl apply.
 apply_url() { local url=$1; shift; curl -fsSL "$url" | apply "$@"; }
 
@@ -78,3 +134,15 @@ json_str() {
 }
 
 cluster_exists() { kind get clusters 2>/dev/null | tr -d '\r' | grep -qx "$CLUSTER_NAME"; }
+
+# In the runner container (KIND_INTERNAL=1, see "Windows and antivirus" in the README), 127.0.0.1 is the runner
+# itself, so kubectl reaches the API server by the node's name on the kind network: kind writes that kubeconfig
+# with --internal. Run on every script start, and by up.sh once it has made the cluster.
+internal_kubeconfig() {
+  [ "$KIND_INTERNAL" = "1" ] || return 0
+  cluster_exists || return 0
+  mkdir -p "$(dirname "${KUBECONFIG:-$HOME/.kube/config}")"
+  kind export kubeconfig --name "$CLUSTER_NAME" --internal >/dev/null 2>&1 \
+    || warn "could not write the kubeconfig for $CLUSTER_NAME (kind export kubeconfig --internal): is its node running?"
+}
+internal_kubeconfig

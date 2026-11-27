@@ -142,7 +142,7 @@ def main(a) -> int:
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--host", default="http://localhost:8080", help="the KFP address (kubectl port-forward, Chapter 4)")
+    ap.add_argument("--host", default="http://127.0.0.1:8080", help="the KFP address (kubectl port-forward, Chapter 4)")
     ap.add_argument("--run", action="store_true")
     ap.add_argument("--wait", action="store_true")
     ap.add_argument("--cache", action="store_true", help="reuse unchanged steps from earlier runs")

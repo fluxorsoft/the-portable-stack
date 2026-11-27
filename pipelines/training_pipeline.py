@@ -195,12 +195,14 @@ def main(a) -> int:
     if a.wait:
         done = client.wait_for_run_completion(run.run_id, timeout=3600)
         print("state:", done.state)
+        if done.state != "SUCCEEDED":  # so make train (and CI) stops here, not at the next step
+            return 1
     return 0
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--host", default="http://localhost:8080")
+    ap.add_argument("--host", default="http://127.0.0.1:8080")
     ap.add_argument("--max-depth", type=int, default=6)
     ap.add_argument("--learning-rate", type=float, default=0.1)
     ap.add_argument("--margin", type=float, default=0.005)

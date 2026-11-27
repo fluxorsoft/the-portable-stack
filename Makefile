@@ -32,6 +32,14 @@ ifeq ($(TOOLBOX),1)
   KFP_HOST ?= http://$(CLUSTER_NAME)-control-plane:30080
   REGISTRY ?= http://$(CLUSTER_NAME)-control-plane:30081
   MODEL    ?= http://$(CLUSTER_NAME)-control-plane:30082
+else ifeq ($(KIND_INTERNAL),1)
+  # Inside the runner container (docker/runner.Dockerfile; see "Windows and antivirus" in the README): Python and dbt
+  # are installed in it, and it is on the kind Docker network, so it reaches the cluster like the toolbox does.
+  PY       := python
+  DBT      := cd dbt && dbt
+  KFP_HOST ?= http://$(CLUSTER_NAME)-control-plane:30080
+  REGISTRY ?= http://$(CLUSTER_NAME)-control-plane:30081
+  MODEL    ?= http://$(CLUSTER_NAME)-control-plane:30082
 else
   ifeq ($(OS),Windows_NT)
     VENV_BIN := .venv/Scripts
@@ -40,9 +48,11 @@ else
   endif
   PY       := $(VENV_BIN)/python
   DBT      := cd dbt && ../$(VENV_BIN)/dbt
-  KFP_HOST ?= http://localhost:$(KFP_UI_PORT)
-  REGISTRY ?= http://localhost:$(REGISTRY_PORT)
-  MODEL    ?= http://localhost:$(MODEL_PORT)
+  # 127.0.0.1, not localhost: the fixed ports (ACCESS=nodeport) listen on 127.0.0.1 only, and on Windows a call to
+  # localhost tries ::1 first and waits about 2 seconds for each refusal before it falls back.
+  KFP_HOST ?= http://127.0.0.1:$(KFP_UI_PORT)
+  REGISTRY ?= http://127.0.0.1:$(REGISTRY_PORT)
+  MODEL    ?= http://127.0.0.1:$(MODEL_PORT)
 endif
 
 .PHONY: help check venv toolbox up down purge status forward unforward data train promote serve call lint

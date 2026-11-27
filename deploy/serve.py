@@ -60,7 +60,7 @@ spec:
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--registry", default="http://localhost:8081")
+    ap.add_argument("--registry", default="http://127.0.0.1:8081")
     ap.add_argument("--canary", help="a version to send part of the traffic to")
     ap.add_argument("--percent", type=int, default=10)
     sys.exit(main(ap.parse_args()))

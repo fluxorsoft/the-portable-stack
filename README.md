@@ -114,8 +114,8 @@ It needs no port-forward.
 From the repository folder:
 
 ```bash
-make up        # 15 minutes or more the first time, mostly image downloads; seconds when it is already up
-make data      # about 6 minutes: 433,274 customer weeks in gold
+make up        # about 22 minutes on a new cluster (16 of them KFP images downloading); 2 minutes again
+make data      # about 6 to 8 minutes: 433,274 customer weeks in gold
 make forward   # port-forwards in the background: KFP UI on http://localhost:8080
 make train     # waits for the run; the first run also downloads the images for the steps
 ```
@@ -123,6 +123,12 @@ make train     # waits for the run; the first run also downloads the images for 
 Open <http://localhost:8080>, find the run in the experiment **gift-lapse-risk**, and look at each step, its logs and
 its metrics. When it finishes, the model is in the registry as `v1`, stage `candidate`. Promote it, serve it and call
 it:
+
+(If you have run the labs before and kept your data with `make down`, the registry's records are kept too, in
+PostgreSQL, so the new version is the next number, say `v5`. The register step's log in the KFP UI says
+`registered gift-lapse-risk v5`, and `make promote` with a version it does not have lists the ones it has. Promote
+the new one. The older versions' model files were in the old cluster's artifact store, so they can no longer be
+served.)
 
 ```bash
 make promote VERSION=v1 APPROVED_BY="Your Name" REASON="reviewed the test results"
@@ -153,12 +159,17 @@ champion v1: 200 calls; latency median 13.6 ms, 95th percentile 18.0 ms
 3. Starts PostgreSQL with Docker Compose (container `gift-postgres`, on the Docker network `kind` that kind made), and
    creates the database `model_registry`.
 4. Installs Kubeflow Pipelines 2.18.2 standalone: first the cluster-wide resources, then `env/platform-agnostic`. It
-   creates the secret `gift-postgres` in `kubeflow`, which pipeline steps read the database password from, and waits
-   until every KFP deployment is ready.
+   fetches KFP's manifests (and the Argo Workflows manifests they name) once, with a shallow, sparse `git` fetch into
+   `.run/manifests`, rather than letting `kubectl kustomize` clone them (see
+   [Troubleshooting](#kubectl-kustomize-stops-with-hit-27s-timeout-running-git-checkout-fetch_head)). It creates the
+   secret `gift-postgres` in `kubeflow`, which pipeline steps read the database password from, and waits until every
+   KFP deployment is ready, running KFP's UI signing-key Job again if it ran out of time while the images downloaded
+   (see [Troubleshooting](#kfps-ui-never-starts-couldnt-find-key-signing-secret)).
 5. Installs the Kubeflow Model Registry v0.3.18 from [`k8s/model-registry`](k8s/model-registry), pointed at our
    PostgreSQL, with its secret `model-registry-db-secrets`.
 6. Installs cert-manager v1.21.3, then KServe v0.21.0 (CRDs, controller, model servers), and sets KServe to Standard
-   mode with no Ingress objects.
+   mode with no Ingress objects. It leaves out one LLM config of KServe's that v0.21.0's own webhook refuses (see
+   [Troubleshooting](#kserve-kserve-config-sglang-template-cant-evaluate-field-trustremotecode)).
 7. Creates the namespace `gift-serving` and the secret `gift-model-store` (see
    [How serving reaches the model file](#how-serving-reaches-the-model-file)).
 8. Adds three NodePort services, for the toolbox and for the fixed-port option.
@@ -172,6 +183,22 @@ Settings, as environment variables (all optional):
 | `KFP_UI_PORT`, `REGISTRY_PORT`, `MODEL_PORT` | `8080`, `8081`, `8082` | The ports on your laptop. |
 | `CLUSTER_NAME` | `gift-kfp` | The kind cluster. |
 | `KUBECTL_VIA_NODE` | `0` | `1` runs kubectl inside the kind node (see [Troubleshooting](#kubectl-fails-with-x509-certificate-signed-by-unknown-authority-on-windows)). |
+| `KIND_INTERNAL` | `0` | `1` in the runner container: kubectl reaches the cluster by the node's name (see [Windows and antivirus](#windows-and-antivirus-run-the-scripts-from-the-runner-container)). |
+| `MANIFESTS_DIR` | `.run/manifests` | Where `make up` keeps the KFP and Argo manifests it fetches. |
+
+How long it took on a laptop (Windows 11, Docker Desktop with 7.5 GiB, 12 CPUs, a new cluster, no images cached; the
+live test of 27 November 2026):
+
+| Step | Time |
+|---|---|
+| 1. The kind cluster | 1 minute 23 seconds |
+| 2. PostgreSQL | 10 seconds |
+| 3. Kubeflow Pipelines (manifests 11 seconds, apply 13 seconds, then waiting for the images) | 15 minutes 55 seconds |
+| 4. The Model Registry | 52 seconds |
+| 5. cert-manager | 39 seconds |
+| 6. KServe | 2 minutes 49 seconds |
+| 7 and 8. The serving namespace, the secrets and the NodePort services | 2 seconds |
+| **All of `make up`** | **21 minutes 50 seconds** |
 
 ## The labs, chapter by chapter
 
@@ -325,6 +352,9 @@ your laptop (127.0.0.1 only) leads to a NodePort service on the kind node, from
 [`k8s/access/nodeports.yaml`](k8s/access/nodeports.yaml): 30080 for the KFP UI, 30081 for the registry, 30082 for the
 model. Port mappings are fixed when kind creates a cluster; to add or change them, `make down` and `make up` again.
 Your data is safe: it is in PostgreSQL, outside the cluster. Use the same port variables with the other make targets.
+They call `http://127.0.0.1:<port>`, not `localhost`: these ports listen on 127.0.0.1 only, and on Windows a
+program asking for `localhost` tries `::1` first and waits about 2 seconds for the refusal (the live test measured
+2.3 seconds a call). A browser does not have that problem.
 
 The NodePort services are extra services beside the real ones, never edits to them, because KServe's controller owns
 the model's own service and puts back any change you make to it.
@@ -399,7 +429,7 @@ instead, as [`k8s/access/nodeports.yaml`](k8s/access/nodeports.yaml) does.
 ### kubectl fails with "x509: certificate signed by unknown authority" on Windows
 
 Some antivirus products inspect TLS traffic on your laptop, and break kubectl's connection to kind (and `git` or
-`kubectl kustomize` fetching from GitHub). Three ways round it:
+`kubectl kustomize` fetching from GitHub). Four ways round it:
 
 - Run kubectl inside the kind node, which never crosses your laptop's network:
   `KUBECTL_VIA_NODE=1 make up`. For your own commands:
@@ -409,8 +439,76 @@ Some antivirus products inspect TLS traffic on your laptop, and break kubectl's 
 - Port-forward needs kubectl on your laptop, so use fixed ports instead (`ACCESS=nodeport`), or the toolbox
   (`TOOLBOX=1`), which reaches the cluster inside Docker.
 - For git, use Windows' own certificate store: `git config --global http.sslBackend schannel`.
+- Or run everything from the **runner container**, below. This is the route the live test used on a laptop with
+  such an antivirus.
 
 Or ask whoever manages the antivirus to exclude `127.0.0.1`.
+
+### Windows and antivirus: run the scripts from the runner container
+
+Not the default path: use it only when an antivirus breaks kubectl on your laptop and the fixes above are not
+enough. [`docker/runner.Dockerfile`](docker/runner.Dockerfile) is the toolbox plus bash, make, curl, the docker CLI
+with Compose, kind and kubectl, at the versions in `versions.env`. It runs on the `kind` Docker network with the
+Docker socket mounted, so `kind` and `docker compose` inside it drive Docker Desktop as usual, while kubectl reaches
+the API server by the node's name (`gift-kfp-control-plane:6443`, from `kind export kubeconfig --internal`). That
+traffic never leaves Docker, so the antivirus never sees it. From Git Bash, in the repository folder:
+
+```bash
+docker compose --profile tools build toolbox     # the toolbox first (make toolbox)
+docker build -f docker/runner.Dockerfile -t the-portable-stack-runner:1 .
+docker network create kind      # only if it is not there yet: kind uses it, and the runner joins it
+MSYS_NO_PATHCONV=1 docker run -d --name kfp-anywhere-runner --network kind \
+  -v //var/run/docker.sock:/var/run/docker.sock -v "$(pwd -W):/work" the-portable-stack-runner:1 sleep infinity
+```
+
+(In PowerShell, write `-v "${PWD}:/work"`. On Linux or macOS, `-v /var/run/docker.sock:/var/run/docker.sock` and
+`-v "$PWD:/work"`.) Then run each target inside it, with fixed ports so your browser reaches the UIs without
+port-forward:
+
+```bash
+docker exec -e ACCESS=nodeport -e KFP_UI_PORT=9080 -e REGISTRY_PORT=9081 -e MODEL_PORT=9082 kfp-anywhere-runner make up
+docker exec kfp-anywhere-runner make data
+docker exec kfp-anywhere-runner make train
+docker exec kfp-anywhere-runner make promote VERSION=v1 APPROVED_BY="Your Name"
+docker exec kfp-anywhere-runner make serve
+docker exec kfp-anywhere-runner make call
+docker exec kfp-anywhere-runner make status
+```
+
+Inside the runner, `KIND_INTERNAL=1` is set: the scripts keep the internal kubeconfig in `.run/kubeconfig`, and the
+Makefile uses the runner's own Python and dbt, reaches the cluster through the NodePort services
+(`gift-kfp-control-plane:30080`, `30081`, `30082`) and the database as `gift-postgres:5432`, as the toolbox does.
+On your laptop, the KFP UI is at <http://localhost:9080>. `docker rm -f kfp-anywhere-runner` removes the runner; the
+stack keeps running without it.
+
+### kubectl kustomize stops with "hit 27s timeout running git checkout FETCH_HEAD"
+
+`kubectl kustomize` can fetch a `github.com/...?ref=` folder itself, but it clones the whole repository and gives
+git only 27 seconds. The KFP repository is big, and its manifests name Argo Workflows' manifests on GitHub the same
+way, so on a slow disk or network the fetch misses that limit and nothing is applied. `make up` therefore fetches
+KFP's `manifests/kustomize` folder with a shallow, sparse `git clone` into `.run/manifests` (once; later runs reuse
+it), gives the fetches inside it 5 minutes (`&timeout=300s`, in that copy only), and builds from there. If you
+follow [Step by step](#step-by-step-without-make) and see this error, run the same command again, or clone the
+folder first as `make up` does.
+
+### KFP's UI never starts: "couldn't find key signing-secret"
+
+`ml-pipeline-ui` stays in `CreateContainerConfigError`, `kubectl -n kubeflow describe pod` says `couldn't find key
+signing-secret in Secret kubeflow/ml-pipeline-ui-tensorboard-proxy`, and the Job `ml-pipeline-ui-signing-key-init-...`
+is `Failed` with `DeadlineExceeded`. That Job makes the key, and KFP gives it 5 minutes. On a new cluster a dozen
+images download at once, and the Job's own image (the 190 MB KFP frontend) can arrive too late. This happened on
+both clean runs of the live test. `make up` deletes the failed Job and applies KFP's manifests again, which makes a
+new one; by then the image is on the node, so it finishes in seconds. By hand: find the Job with
+`kubectl -n kubeflow get jobs`, delete it with `kubectl -n kubeflow delete job <its name>`, and run `make up` again.
+
+### KServe: "kserve-config-sglang-template": "can't evaluate field TrustRemoteCode"
+
+Applying `kserve-cluster-resources.yaml` from KServe v0.21.0 ends with `admission webhook
+"llminferenceserviceconfig.kserve-webhook-server.v1alpha2.validator" denied the request: ... can't evaluate field
+TrustRemoteCode in type v1alpha2.LLMInferenceServiceSpec`. The release's LLM config `kserve-config-sglang-template`
+uses a field that the same release's webhook does not know. It is only for serving large language models with
+SGLang, which these labs never do, so `make up` applies the file without that one document (the copy it applies is
+`.run/kserve-cluster-resources.yaml`). Everything else in the file, the XGBoost model server among it, goes in.
 
 ### Port 8080 is already in use
 
@@ -520,6 +618,7 @@ The database runs in UTC (see `compose.yaml`), so a date always means a UTC date
 | [`Makefile`](Makefile) | The short commands (`make help`) |
 | [`compose.yaml`](compose.yaml) | PostgreSQL, and the optional toolbox (profile `tools`) |
 | [`docker/toolbox.Dockerfile`](docker/toolbox.Dockerfile) | The toolbox image |
+| [`docker/runner.Dockerfile`](docker/runner.Dockerfile) | The runner: the toolbox plus make, kind, kubectl and the docker CLI (Windows and antivirus) |
 | [`requirements.txt`](requirements.txt), [`constraints.txt`](constraints.txt) | The Python packages, pinned |
 | [`kind/`](kind) | The kind cluster, with and without fixed ports |
 | [`scripts/`](scripts) | `up`, `down`, `status`, `forward`, `check-pins` (bash), and PowerShell wrappers |

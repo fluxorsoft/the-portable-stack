@@ -72,7 +72,7 @@ if __name__ == "__main__":
     ap.add_argument("--version", required=True)
     ap.add_argument("--approved-by", required=True)
     ap.add_argument("--reason", required=True)
-    ap.add_argument("--registry", default="http://localhost:8081")
+    ap.add_argument("--registry", default="http://127.0.0.1:8081")
     ap.add_argument("--db-host", default=os.environ.get("GIFT_PG_HOST", "localhost"))  # the toolbox: gift-postgres
     ap.add_argument("--db-port", type=int, default=int(os.environ.get("GIFT_PG_PORT", "55432")))
     sys.exit(main(ap.parse_args()))
