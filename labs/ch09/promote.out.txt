@@ -1,0 +1,5 @@
+15:03:51.278 - model-registry:WARNING: Server address protocol is http://, but port is not 80 or ending with 80. You may want to verify the configuration is correct.
+candidate gift-lapse-risk v1: test AUC 0.9104
+champion: none yet
+registry: v1 is champion
+approval recorded in ml.model_approvals
