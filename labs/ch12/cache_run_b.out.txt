@@ -1,0 +1,42 @@
+# 2026-11-28 05:18 UTC: Chapter 12, caching: the same run again with CACHE=1 (run B, nothing changed since run A)
+
+$ time make train CACHE=1
+python pipelines/training_pipeline.py --run --wait --host http://gift-kfp-control-plane:30080  \
+	  \
+	 --cache
+compiled training_pipeline.yaml
+Experiment details: http://gift-kfp-control-plane:30080/#/experiments/details/706606cd-c608-4f62-8f57-e41c996345d4
+Run details: http://gift-kfp-control-plane:30080/#/runs/details/7fcdda95-c9f7-4c81-9881-be8d65b87fcd
+run 7fcdda95-c9f7-4c81-9881-be8d65b87fcd
+state: SUCCEEDED
+
+real	6m40.054s
+user	0m2.782s
+sys	0m1.750s
+
+$ python labs/ch12/run_steps.py 7fcdda95-c9f7-4c81-9881-be8d65b87fcd
+run 7fcdda95-c9f7-4c81-9881-be8d65b87fcd  'gift-lapse-risk-full'  SUCCEEDED  6.6 minutes  (created 2026-11-28 05:18:47, finished 05:25:22 UTC)
+  resolve-dates  SUCCEEDED       31 s
+  check-contract SUCCEEDED      175 s
+  extract        SUCCEEDED        0 s
+  train          SUCCEEDED        0 s
+  evaluate       SUCCEEDED        0 s
+  gate           SUCCEEDED       43 s
+  register       SUCCEEDED       34 s
+
+$ what the steps printed (kubectl logs ... -c main)
+  registered gift-lapse-risk v9: minio://mlpipeline/v2/artifacts/gift-lapse-risk-full/d9ebf8d1-9f9b-4237-b00f-d1bfd74746c8/train/867ba0c4-4e3e-4665-a696-6c15bb3bed0b/model
+  433274 rows up to 2026-08-10, lapse rate 0.224, days_since_last_order empty in 0.0%
+      "Output": "433274 rows up to 2026-08-10, lapse rate 0.224, days_since_last_order empty in 0.0%"
+  GATE PASSED: AUC 0.9105, champion v4 0.9098
+
+$ the registry: every version, its stage and test AUC
+  v1   retired    0.9104  run 8c196165
+  v2   retired    0.9105  run f5cd4f35
+  v3   retired    0.9105  run a9d1f3e6
+  v4   champion   0.9098  run 3b11d58d
+  v5   candidate  0.9102  run 73478588
+  v6   candidate  0.9098  run 2beebe06
+  v7   candidate  0.9105  run 1b435b53
+  v8   candidate  0.9105  run d9ebf8d1
+  v9   candidate  0.9105  run 7fcdda95

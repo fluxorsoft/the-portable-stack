@@ -1,0 +1,22 @@
+# 2026-11-28 04:43 UTC: Chapter 12, row order AFTER the fix (TRAINING_SQL ends with ORDER BY e.customer_id, e.snapshot_date)
+
+$ python labs/ch12/row_order.py --query 2 1b435b53-e48d-48d7-89dc-6c332139e37f   (the query twice, then v7's extract)
+the training query's last lines: WHERE e.snapshot_date <= %(until)s ORDER BY e.customer_id, e.snapshot_date
+query 1 (49.7 s): 433274 rows; rows as a set 787c14111f8b; rows in file order 4bf0c5bb10fa; first row C100000/2025-08-25
+query 2 (28.4 s): 433274 rows; rows as a set 787c14111f8b; rows in file order 4bf0c5bb10fa; first row C100000/2025-08-25; 433274 of 433274 rows at the same position as in the first
+run 1b435b53 extract: 433274 rows; rows as a set 787c14111f8b; rows in file order 4bf0c5bb10fa; first row C100000/2025-08-25; 433274 of 433274 rows at the same position as in the first
+
+# two runs of the full pipeline with the ORDER BY, neither cached: v7 (1b435b53, from the schedule) and v8 (d9ebf8d1, run A)
+$ python labs/ch12/row_order.py 1b435b53-e48d-48d7-89dc-6c332139e37f d9ebf8d1-9f9b-4237-b00f-d1bfd74746c8
+run 1b435b53 extract: 433274 rows; rows as a set 787c14111f8b; rows in file order 4bf0c5bb10fa; first row C100000/2025-08-25
+run d9ebf8d1 extract: 433274 rows; rows as a set 787c14111f8b; rows in file order 4bf0c5bb10fa; first row C100000/2025-08-25; 433274 of 433274 rows at the same position as in the first
+
+# their metrics (run_metrics in tools/stack.py)
+v7: evaluation_roc_auc 0.9113, learning_rate 0.1, max_depth 6, precision 0.7465, recall 0.7211, test_roc_auc 0.9105, test_roc_auc_bronze 0.8744, test_roc_auc_gold 0.9199, test_roc_auc_silver 0.8603, test_rows 90733, trees 110
+v8: evaluation_roc_auc 0.9113, learning_rate 0.1, max_depth 6, precision 0.7465, recall 0.7211, test_roc_auc 0.9105, test_roc_auc_bronze 0.8744, test_roc_auc_gold 0.9199, test_roc_auc_silver 0.8603, test_rows 90733, trees 110
+
+# the model files themselves: md5 of serve/model.bst, read through the KFP artifact download
+v4: 716198 bytes, md5 d78becfc20fcb89abddcdb717c63ada3
+v6: 791974 bytes, md5 56163e80a8253721cbae193f0f18e8db
+v7: 540264 bytes, md5 fac043397c31ecb5321cf7dec1ab419f
+v8: 540264 bytes, md5 fac043397c31ecb5321cf7dec1ab419f

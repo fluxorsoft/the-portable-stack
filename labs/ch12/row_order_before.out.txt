@@ -1,0 +1,30 @@
+# 2026-11-28 about 04:00 UTC: Chapter 12, row order BEFORE the fix (TRAINING_SQL had no ORDER BY)
+
+# the extract files of three earlier runs: v4 (3b11d58d), v6 (2beebe06), v5 (73478588)
+$ python labs/ch12/row_order.py 3b11d58d-6330-4027-9106-ab6c433581d9 2beebe06-8219-4666-bde8-011acae40597 73478588-f943-40ed-a477-3bc0ce78211e
+run 3b11d58d extract: 433274 rows; rows as a set 787c14111f8b; rows in file order c8ee1e6329e6; first row C100000/2025-08-25
+run 2beebe06 extract: 433274 rows; rows as a set 787c14111f8b; rows in file order c9f047540f57; first row C100002/2025-02-17; 0 of 433274 rows at the same position as in the first
+run 73478588 extract: 433274 rows; rows as a set 787c14111f8b; rows in file order f91c831c5d38; first row C100002/2026-05-25; 0 of 433274 rows at the same position as in the first
+
+real	1m34.601s
+
+# the same query, run three times in a row against unchanged tables
+$ python labs/ch12/row_order.py --query 3
+the training query's last lines: JOIN gold.support_features s ON s.customer_id = e.customer_id AND s.feature_timestamp = e.snapshot_date::timestamptz WHERE e.snapshot_date <= %(until)s
+query 1 (28.8 s): 433274 rows; rows as a set 787c14111f8b; rows in file order 6071b195dc5e; first row C100002/2026-05-25
+query 2 (23.6 s): 433274 rows; rows as a set 787c14111f8b; rows in file order 2a8a9771e0ca; first row C100005/2026-01-19; 0 of 433274 rows at the same position as in the first
+query 3 (24.7 s): 433274 rows; rows as a set 787c14111f8b; rows in file order 278f8a3517df; first row C100005/2026-02-16; 6 of 433274 rows at the same position as in the first
+
+# why: the plan (EXPLAIN (COSTS OFF) of the training query, its first lines)
+ Gather
+   Workers Planned: 2
+   ->  Parallel Hash Join
+         Hash Cond: ((s.customer_id = p.customer_id) AND (s.feature_timestamp = p.feature_timestamp))
+         ->  Parallel Seq Scan on support_features s
+         ->  Parallel Hash
+               ->  Nested Loop
+                     ...
+                           ->  Nested Loop
+                                 ->  Parallel Seq Scan on lapse_entities e
+                                       Filter: (snapshot_date <= '2026-08-10'::date)
+# max_parallel_workers_per_gather = 2 (PostgreSQL 16's default)

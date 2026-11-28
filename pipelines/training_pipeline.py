@@ -1,15 +1,21 @@
 """Chapters 11 to 13 and 15: the full lapse-risk pipeline: contract, extract, train, evaluate, gate, register.
 
     python pipelines/training_pipeline.py --run --wait [--margin 0.005] [--max-depth 6 --learning-rate 0.1]
-    python pipelines/training_pipeline.py --schedule      # Chapter 22: weekly retraining, created paused
+    python pipelines/training_pipeline.py --run --wait --until latest   # the newest complete week, not a fixed date
+    python pipelines/training_pipeline.py --schedule      # Chapter 22: weekly retraining (until=latest), paused
 
-Six steps, all on your own cluster:
-  1. check the data contract in PostgreSQL, and stop if it is broken;
+Six steps, all on your own cluster, after a small first one that settles the dates:
+  0. resolve the dates: until="latest" becomes the newest complete week in gold (a date stays as it is);
+  1. check the data contract in PostgreSQL, for the weeks up to that date, and stop if it is broken;
   2. to 4. extract, train and evaluate, as in Chapter 10 (with the settings as parameters);
   5. the gate: compare with the champion in the Kubeflow Model Registry, and refuse a worse model;
   6. register the new version in the registry (only if the gate passed), with its scores and where its files are.
 The registry has no "aliases" like a cloud registry. A version's stage is a property on it: "candidate" when the
 pipeline registers it, "champion" only when a person promotes it (deploy/promote.py, Chapter 16).
+
+Caching (Chapter 12, --cache): the steps that ask the world a question are never cached, because the same inputs can
+get a different answer tomorrow: the dates and the contract (gold changes), the gate (the champion changes) and the
+registration (a cached one would report a version number without registering anything).
 """
 
 import argparse
@@ -34,9 +40,28 @@ def with_password(task):
     return task
 
 
+@dsl.component(base_image=BASE, packages_to_install=["psycopg[binary]==3.2.3"])
+def resolve_dates(host: str, until: str) -> str:
+    """The last snapshot date to train on. "latest" means the newest complete week: the newest snapshot in
+    gold.lapse_entities, which only holds weeks whose 90-day label window has closed. A date is checked and kept."""
+    import datetime as dt
+    import os
+
+    import psycopg
+    if until != "latest":
+        return dt.date.fromisoformat(until).isoformat()  # a typo fails here, before any work
+    with psycopg.connect(host=host, port=5432, dbname="gift", user="gift", password=os.environ["PGPASSWORD"]) as conn:
+        newest = conn.execute("SELECT max(snapshot_date) FROM gold.lapse_entities").fetchone()[0]
+    if newest is None:
+        raise RuntimeError("until=latest: gold.lapse_entities has no complete week")
+    print(f"until=latest: the newest complete week in gold.lapse_entities is {newest}")
+    return newest.isoformat()
+
+
 @dsl.component(base_image=BASE, packages_to_install=PACKAGES)
 def check_contract(host: str, until: str) -> str:
-    """Stops the run if the gold tables break their contract: too few rows, missing ids, an odd lapse rate, gaps."""
+    """Stops the run if the gold tables break their contract: too few rows, missing ids, an odd lapse rate, gaps.
+    Every check reads the training rows only: the weeks up to `until`, the rows the extract will read."""
     import os
 
     import psycopg
@@ -44,19 +69,27 @@ def check_contract(host: str, until: str) -> str:
         rows, newest, rate, missing = conn.execute(
             "SELECT count(*), max(snapshot_date), avg(lapsed), count(*) FILTER (WHERE customer_id IS NULL) "
             "FROM gold.lapse_entities WHERE snapshot_date <= %(until)s", {"until": until}).fetchone()
-        gap = conn.execute("SELECT avg((days_since_last_order IS NULL)::int) FROM gold.order_features").fetchone()[0]
+        # a training row with no order_features row at all counts as empty too (LEFT JOIN): a broken join is a gap
+        gap = conn.execute(
+            "SELECT avg((o.days_since_last_order IS NULL)::int) FROM gold.lapse_entities e "
+            "LEFT JOIN gold.order_features o ON o.customer_id = e.customer_id "
+            "AND o.feature_timestamp = e.snapshot_date::timestamptz WHERE e.snapshot_date <= %(until)s",
+            {"until": until}).fetchone()[0]
+    rate, gap = float(rate or 0), float(gap or 0)
     problems = []
     if rows < 100_000:
         problems.append(f"only {rows} training rows (expected at least 100000)")
     if missing:
         problems.append(f"{missing} rows without a customer_id")
-    if not 0.05 <= float(rate) <= 0.60:
-        problems.append(f"lapse rate {float(rate):.3f} is outside 0.05 to 0.60")
-    if float(gap) > 0.30:
-        problems.append(f"days_since_last_order is empty in {float(gap):.0%} of rows (limit 30%)")
+    if not 0.05 <= rate <= 0.60:
+        problems.append(f"lapse rate {rate:.3f} is outside 0.05 to 0.60")
+    if gap > 0.30:
+        problems.append(f"days_since_last_order is empty in {gap:.1%} of the training rows (limit 30%)")
     if problems:
         raise RuntimeError("DATA CONTRACT BROKEN: " + "; ".join(problems))
-    return f"{rows} rows up to {newest}, lapse rate {float(rate):.3f}"
+    summary = f"{rows} rows up to {newest}, lapse rate {rate:.3f}, days_since_last_order empty in {gap:.1%}"
+    print(summary)
+    return summary
 
 
 @dsl.component(base_image=BASE, packages_to_install=PACKAGES)
@@ -167,8 +200,11 @@ def register(registry: str, model_name: str, candidate_auc: float, model: Input[
 def training_pipeline(db_host: str = "gift-postgres", registry: str = REGISTRY_HOST, until: str = "2026-08-10",
                       train_until: str = "2026-04-06", evaluate_until: str = "2026-06-01", max_depth: int = 6,
                       learning_rate: float = 0.1, min_auc: float = 0.85, margin: float = 0.005):
-    c = with_password(check_contract(host=db_host, until=until)).set_display_name("check the data contract")
-    rows = with_password(extract(host=db_host, sql=TRAINING_SQL, until=until)).after(c)
+    d = with_password(resolve_dates(host=db_host, until=until)).set_display_name("resolve the dates")
+    d.set_caching_options(False)  # "latest" names a different week as new weeks arrive
+    c = with_password(check_contract(host=db_host, until=d.output)).set_display_name("check the data contract")
+    c.set_caching_options(False)  # the contract is about gold as it is now, not as it was at the cached run
+    rows = with_password(extract(host=db_host, sql=TRAINING_SQL, until=d.output)).after(c)
     rows.set_display_name("extract from PostgreSQL").set_memory_request("1G").set_memory_limit("3G")
     t = train(data=rows.outputs["data"], train_until=train_until, evaluate_until=evaluate_until,
               max_depth=max_depth, learning_rate=learning_rate)
@@ -177,9 +213,11 @@ def training_pipeline(db_host: str = "gift-postgres", registry: str = REGISTRY_H
     e.set_display_name("evaluate on the test weeks").set_memory_request("1G").set_memory_limit("3G")
     g = gate(registry=registry, model_name="gift-lapse-risk", candidate_auc=e.outputs["Output"], min_auc=min_auc,
              margin=margin).set_display_name("compare with the champion")
+    g.set_caching_options(False)  # the champion may have changed since a cached run
     with dsl.If(g.output == "pass", name="only-if-the-gate-passed"):
-        register(registry=registry, model_name="gift-lapse-risk", candidate_auc=e.outputs["Output"],
-                 model=t.outputs["model"], run_id=dsl.PIPELINE_JOB_ID_PLACEHOLDER).set_display_name("register")
+        r = register(registry=registry, model_name="gift-lapse-risk", candidate_auc=e.outputs["Output"],
+                     model=t.outputs["model"], run_id=dsl.PIPELINE_JOB_ID_PLACEHOLDER).set_display_name("register")
+        r.set_caching_options(False)  # a cached registration would register nothing
 
 
 def main(a) -> int:
@@ -193,18 +231,25 @@ def main(a) -> int:
         # Chapter 22: retrain every week on the newest data. A recurring run is created enabled, so it is paused at
         # once: a person turns it on when the team is ready to review a candidate every week. Each run ends at the
         # gate; nothing it trains is promoted without a person (deploy/review.py, then deploy/promote.py).
+        # "The newest data" is until=latest: each run resolves it to the newest complete week when it starts.
         exp = client.create_experiment("gift-lapse-risk")
         job = client.create_recurring_run(
             exp.experiment_id, job_name="gift-lapse-risk-weekly-retrain", pipeline_package_path=str(out),
             cron_expression=a.cron, max_concurrency=1, enable_caching=False,
-            params={"margin": a.margin, "max_depth": a.max_depth, "learning_rate": a.learning_rate})
+            params={"until": a.until or "latest", "margin": a.margin, "max_depth": a.max_depth,
+                    "learning_rate": a.learning_rate})
         print(f"recurring run {job.recurring_run_id}: cron '{a.cron}' (seconds first; UTC)")
         client.disable_recurring_run(job.recurring_run_id)
         print(f"paused: status {client.get_recurring_run(job.recurring_run_id).status}")
         return 0
+    # --cache passes enable_caching=None, not True: True would overwrite every top-level step's own setting, and the
+    # dates, the contract and the gate would be cached too (the live test of 28 November found that). None keeps the
+    # compiled settings: caching on, except where a step says set_caching_options(False).
     run = client.create_run_from_pipeline_package(
-        str(out), run_name="gift-lapse-risk-full", experiment_name="gift-lapse-risk", enable_caching=a.cache,
-        arguments={"margin": a.margin, "max_depth": a.max_depth, "learning_rate": a.learning_rate})
+        str(out), run_name="gift-lapse-risk-full", experiment_name="gift-lapse-risk",
+        enable_caching=None if a.cache else False,
+        arguments={"margin": a.margin, "max_depth": a.max_depth, "learning_rate": a.learning_rate,
+                   **({"until": a.until} if a.until else {})})
     print("run", run.run_id)
     if a.wait:
         done = wait_for(client, run.run_id)  # keeps waiting if the KFP API restarts
@@ -220,6 +265,8 @@ if __name__ == "__main__":
     ap.add_argument("--max-depth", type=int, default=6)
     ap.add_argument("--learning-rate", type=float, default=0.1)
     ap.add_argument("--margin", type=float, default=0.005)
+    ap.add_argument("--until", help='the last snapshot date, or "latest" (default: the pipeline\'s 2026-08-10; '
+                    "with --schedule: latest)")
     ap.add_argument("--run", action="store_true")
     ap.add_argument("--wait", action="store_true")
     ap.add_argument("--cache", action="store_true")

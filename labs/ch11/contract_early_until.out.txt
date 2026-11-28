@@ -1,0 +1,34 @@
+# 2026-11-28 04:16 UTC: Chapter 11, too little data: a run with an early until (the data is not changed)
+
+$ psql -c "select count(*) from gold.lapse_entities where snapshot_date <= '2025-03-03'"
+ count 
+-------
+  9746
+(1 row)
+
+$ time make train UNTIL=2025-03-03
+python pipelines/training_pipeline.py --run --wait --host http://gift-kfp-control-plane:30080  \
+	  \
+	--until 2025-03-03 
+compiled training_pipeline.yaml
+Experiment details: http://gift-kfp-control-plane:30080/#/experiments/details/706606cd-c608-4f62-8f57-e41c996345d4
+Run details: http://gift-kfp-control-plane:30080/#/runs/details/3010652c-187c-4984-be61-4d07a96e4bcb
+run 3010652c-187c-4984-be61-4d07a96e4bcb
+state: FAILED
+make: *** [Makefile:123: train] Error 1
+
+real	5m20.806s
+user	0m4.086s
+sys	0m1.477s
+
+$ python labs/ch12/run_steps.py 3010652c-187c-4984-be61-4d07a96e4bcb
+run 3010652c-187c-4984-be61-4d07a96e4bcb  'gift-lapse-risk-full'  FAILED  5.1 minutes  (created 2026-11-28 04:16:35, finished 04:21:43 UTC)
+  resolve-dates  SUCCEEDED       41 s
+  check-contract FAILED         225 s
+  extract        not started 
+  train          not started 
+  evaluate       not started 
+  gate           not started 
+
+$ kubectl -n kubeflow logs <the check-contract pod> -c main | tail -1
+RuntimeError: DATA CONTRACT BROKEN: only 9746 training rows (expected at least 100000)

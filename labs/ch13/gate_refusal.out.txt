@@ -1,0 +1,52 @@
+# 2026-11-28 04:42 UTC: Chapter 13, a weak model and a strict margin: the gate refuses
+
+$ time make train MARGIN=0 MAX_DEPTH=1 LEARNING_RATE=0.02
+python pipelines/training_pipeline.py --run --wait --host http://gift-kfp-control-plane:30080 --max-depth 1 \
+	--learning-rate 0.02 --margin 0 \
+	 
+compiled training_pipeline.yaml
+Experiment details: http://gift-kfp-control-plane:30080/#/experiments/details/706606cd-c608-4f62-8f57-e41c996345d4
+Run details: http://gift-kfp-control-plane:30080/#/runs/details/c9ff576f-b090-494e-a65b-f3a89b16c2af
+run c9ff576f-b090-494e-a65b-f3a89b16c2af
+state: SUCCEEDED
+
+real	16m26.522s
+user	0m7.608s
+sys	0m4.039s
+
+$ python labs/ch12/run_steps.py c9ff576f-b090-494e-a65b-f3a89b16c2af
+run c9ff576f-b090-494e-a65b-f3a89b16c2af  'gift-lapse-risk-full'  SUCCEEDED  16.2 minutes  (created 2026-11-28 04:42:23, finished 04:58:34 UTC)
+  resolve-dates  SUCCEEDED       31 s
+  check-contract SUCCEEDED      200 s
+  extract        SUCCEEDED      201 s
+  train          SUCCEEDED      174 s
+  evaluate       SUCCEEDED      222 s
+  gate           SUCCEEDED       42 s
+
+$ what the steps printed (kubectl logs ... -c main)
+  433274 rows up to 2026-08-10, lapse rate 0.224, days_since_last_order empty in 0.0%
+      "Output": "433274 rows up to 2026-08-10, lapse rate 0.224, days_since_last_order empty in 0.0%"
+  GATE FAILED: AUC 0.9085 is worse than champion v4's 0.9098
+
+$ the registry: every version, its stage and test AUC
+  v1   retired    0.9104  run 8c196165
+  v2   retired    0.9105  run f5cd4f35
+  v3   retired    0.9105  run a9d1f3e6
+  v4   champion   0.9098  run 3b11d58d
+  v5   candidate  0.9102  run 73478588
+  v6   candidate  0.9098  run 2beebe06
+  v7   candidate  0.9105  run 1b435b53
+
+$ the run's metrics (run_metrics in tools/stack.py, from ML Metadata)
+  evaluation_roc_auc 0.906, learning_rate 0.02, max_depth 1, precision 0.7639, recall 0.6903, test_roc_auc 0.9085, test_roc_auc_bronze 0.8747, test_roc_auc_gold 0.9173, test_roc_auc_silver 0.8615, test_rows 90733, trees 500
+
+$ the register step: in KFP's task list?
+  condition-1: SKIPPED
+  register: not in the task list (never started: the condition only-if-the-gate-passed was false)
+
+$ psql -c "select count(*), max(version) from ml.model_approvals"
+ count | max 
+-------+-----
+     4 | v4
+(1 row)
+

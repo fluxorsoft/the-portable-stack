@@ -1,0 +1,31 @@
+# 2026-11-28 04:10 UTC: the fourth contract check now reads only the training rows (the weeks up to until)
+
+$ bash labs/ch11/contract_break.sh status
+training rows (snapshot_date <= 2026-08-10): 433274; days_since_last_order empty in 0.0% of them (the contract's fourth check, limit 30%)
+all of gold.order_features, every week: 607078 rows; empty in 9.1% (what the check read before the fix)
+fingerprint of days_since_last_order: 5aa19cbbdfc97f49e89f630be0399909
+
+$ the contract step (check_contract in pipelines/training_pipeline.py), until=2026-08-10:
+433274 rows up to 2026-08-10, lapse rate 0.224, days_since_last_order empty in 0.0%
+  (2.1 s)
+
+$ bash labs/ch11/contract_break.sh break scoring
+before:
+  training rows (snapshot_date <= 2026-08-10): 433274; days_since_last_order empty in 0.0% of them (the contract's fourth check, limit 30%)
+  all of gold.order_features, every week: 607078 rows; empty in 9.1% (what the check read before the fix)
+  fingerprint of days_since_last_order: 5aa19cbbdfc97f49e89f630be0399909
+emptied days_since_last_order where feature_timestamp > '2026-08-10': 120030 rows (saved in lab_backup.order_features_recency)
+after:
+  training rows (snapshot_date <= 2026-08-10): 433274; days_since_last_order empty in 0.0% of them (the contract's fourth check, limit 30%)
+  all of gold.order_features, every week: 607078 rows; empty in 28.0% (what the check read before the fix)
+  fingerprint of days_since_last_order: 59f5745fc5a9f68f151e8c7a7228ed68
+
+$ the contract step (check_contract in pipelines/training_pipeline.py), until=2026-08-10:
+433274 rows up to 2026-08-10, lapse rate 0.224, days_since_last_order empty in 0.0%
+  (2.3 s)
+
+$ bash labs/ch11/contract_break.sh restore
+restored from lab_backup.order_features_recency, and dropped the copy
+training rows (snapshot_date <= 2026-08-10): 433274; days_since_last_order empty in 0.0% of them (the contract's fourth check, limit 30%)
+all of gold.order_features, every week: 607078 rows; empty in 9.1% (what the check read before the fix)
+fingerprint of days_since_last_order: 5aa19cbbdfc97f49e89f630be0399909

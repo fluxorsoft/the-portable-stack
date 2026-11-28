@@ -2,4 +2,5 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - namespace.yaml
-  - inferenceservice.yaml   # Chapter 23: the champion, applied by Argo CD from main
+# inferenceservice.yaml is left out on purpose: it is an example of what deploy/serve.py writes, and the served model
+# changes only when a person runs make serve, which asks the registry for the champion at that moment.

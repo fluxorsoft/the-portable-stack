@@ -1,0 +1,29 @@
+# 2026-11-28 05:30 UTC: Chapter 12, caching timed: run A (d9ebf8d1) then run B (7fcdda95), the same pipeline, settings and data, both with make train CACHE=1
+# The last column is the step's execution in ML Metadata: COMPLETE when it ran, CACHED when KFP reused an earlier result.
+
+$ python labs/ch12/run_steps.py d9ebf8d1-9f9b-4237-b00f-d1bfd74746c8 7fcdda95-c9f7-4c81-9881-be8d65b87fcd
+run d9ebf8d1-9f9b-4237-b00f-d1bfd74746c8  'gift-lapse-risk-full'  SUCCEEDED  19.0 minutes  (created 2026-11-28 04:59:22, finished 05:18:21 UTC)
+  resolve-dates  SUCCEEDED       31 s   COMPLETE
+  check-contract SUCCEEDED      275 s   COMPLETE
+  extract        SUCCEEDED      248 s   COMPLETE
+  train          SUCCEEDED      236 s   COMPLETE
+  evaluate       SUCCEEDED      171 s   COMPLETE
+  gate           SUCCEEDED       33 s   COMPLETE
+  register       SUCCEEDED       34 s   COMPLETE
+run 7fcdda95-c9f7-4c81-9881-be8d65b87fcd  'gift-lapse-risk-full'  SUCCEEDED  6.6 minutes  (created 2026-11-28 05:18:47, finished 05:25:22 UTC)
+  resolve-dates  SUCCEEDED       31 s   COMPLETE
+  check-contract SUCCEEDED      175 s   COMPLETE
+  extract        SUCCEEDED        0 s   CACHED
+  train          SUCCEEDED        0 s   CACHED
+  evaluate       SUCCEEDED        0 s   CACHED
+  gate           SUCCEEDED       43 s   COMPLETE
+  register       SUCCEEDED       34 s   COMPLETE
+
+# make train itself: run A real 19m13.7s, run B real 6m40.1s (cache_run_a.out.txt, cache_run_b.out.txt)
+# run B registered v9, whose files are run A's (minio://mlpipeline/v2/artifacts/gift-lapse-risk-full/d9ebf8d1-.../train/.../model)
+
+# caching as each run was submitted (from each run's stored pipeline spec, the top-level steps)
+# run A was submitted with enable_caching=True, which the KFP client writes over every top-level step;
+# run B with the fix, enable_caching=None, which keeps each step's own setting from the compiled pipeline
+  d9ebf8d1: check-contract on, evaluate on, extract on, gate on, resolve-dates on, train on
+  7fcdda95: check-contract off, evaluate on, extract on, gate off, resolve-dates off, train on

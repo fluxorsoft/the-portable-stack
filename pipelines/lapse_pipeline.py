@@ -18,6 +18,9 @@ from kfp.dsl import Dataset, Input, Metrics, Model, Output
 PACKAGES = ["pandas==2.2.3", "pyarrow==18.1.0", "xgboost==2.1.4", "scikit-learn==1.6.1", "psycopg[binary]==3.2.3"]
 BASE = "python:3.11-slim"
 
+# The ORDER BY matters. PostgreSQL runs this join with parallel workers, and without ORDER BY the rows arrive in a
+# different order on every run (the live test of 28 November: three runs of the query, three orders). XGBoost's
+# subsample picks rows by position, so a different order gives a different model from the same data and settings.
 TRAINING_SQL = """
 SELECT e.customer_id, e.snapshot_date, e.lapsed,
   p.country, p.loyalty_tier, p.email_opt_in, p.tenure_days,
@@ -32,6 +35,7 @@ JOIN gold.order_features o ON o.customer_id = e.customer_id AND o.feature_timest
 JOIN gold.engagement_features g ON g.customer_id = e.customer_id AND g.feature_timestamp = e.snapshot_date::timestamptz
 JOIN gold.support_features s ON s.customer_id = e.customer_id AND s.feature_timestamp = e.snapshot_date::timestamptz
 WHERE e.snapshot_date <= %(until)s
+ORDER BY e.customer_id, e.snapshot_date
 """
 
 

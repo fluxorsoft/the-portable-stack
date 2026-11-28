@@ -85,11 +85,15 @@ print(f"5. the query ({len(sql.strip().splitlines())} lines) read {', '.join(tab
 for line in sql.strip().splitlines()[:3]:
     print(f"     {line}")
 print("     ...")
-print(f"     {sql.strip().splitlines()[-1]}    -- until = {settings['until']}")
+# the date the extract really used, from its artifact: a run with until=latest resolved it when it started
+until = meta.get("until", settings["until"])
+where = next(line for line in sql.strip().splitlines() if line.startswith("WHERE"))
+print(f"     {where}    -- until = {until}" + (f" (the run asked for {settings['until']})"
+                                                if settings["until"] != until else ""))
 
 # 6. is the data still what it was? The same query, counted again today
 with connect() as conn:
-    now = conn.execute(f"SELECT count(*) FROM ({sql}) q", {"until": settings["until"]}).fetchone()[0]
+    now = conn.execute(f"SELECT count(*) FROM ({sql}) q", {"until": until}).fetchone()[0]
 same = "the same" if now == int(float(meta["rows"])) else "DIFFERENT: the gold tables changed since training"
 print(f"6. the same query today: {now} rows, {same}")
 

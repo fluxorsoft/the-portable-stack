@@ -119,9 +119,10 @@ data:  ## generate the data, load bronze, then dbt builds and tests silver and g
 	$(PY) data/load_bronze.py
 	$(DBT) build --profiles-dir .
 
-train:  ## run the training pipeline on KFP and wait for it [MAX_DEPTH=6 LEARNING_RATE=0.1]
+train:  ## run the training pipeline and wait [MAX_DEPTH=6 LEARNING_RATE=0.1 MARGIN=0.005 UNTIL=latest CACHE=1]
 	$(PY) pipelines/training_pipeline.py --run --wait --host $(KFP_HOST) $(if $(MAX_DEPTH),--max-depth $(MAX_DEPTH)) \
-		$(if $(LEARNING_RATE),--learning-rate $(LEARNING_RATE))
+		$(if $(LEARNING_RATE),--learning-rate $(LEARNING_RATE)) $(if $(MARGIN),--margin $(MARGIN)) \
+		$(if $(UNTIL),--until $(UNTIL)) $(if $(CACHE),--cache)
 
 promote:  ## make a version champion: make promote VERSION=v1 APPROVED_BY="Your Name" [REASON="..."]
 	@[ -n "$(VERSION)" ] || { echo 'Say which version: make promote VERSION=v1 APPROVED_BY="Your Name"'; exit 1; }
@@ -162,7 +163,7 @@ drift-broken:  ## Chapter 21: the same, with the six web inputs zeroed (broken t
 drift-schedule:  ## Chapter 21: the drift pipeline as a weekly KFP recurring run, created paused
 	$(PY) pipelines/drift_pipeline.py --schedule --host $(KFP_HOST)
 
-retrain-schedule:  ## Chapter 22: the training pipeline as a weekly KFP recurring run, created paused
+retrain-schedule:  ## Chapter 22: weekly retraining on the newest complete week (until=latest), created paused
 	$(PY) pipelines/training_pipeline.py --schedule --host $(KFP_HOST)
 
 review:  ## Chapter 22: champion against the newest candidate, per tier [CANDIDATE=v6]

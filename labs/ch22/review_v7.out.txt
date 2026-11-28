@@ -1,0 +1,22 @@
+# 2026-11-28 04:42 UTC: Chapter 22, the review of v7, the candidate the weekly recurring run registered
+$ make review CANDIDATE=v7
+KUBECTL="kubectl --context kind-gift-kfp" python deploy/review.py --registry http://gift-kfp-control-plane:30081 --candidate v7
+                  champion   candidate    change
+version                 v4          v7
+pipeline run      3b11d58d    1b435b53
+test AUC            0.9098      0.9105   +0.0007
+gold                0.9193      0.9199   +0.0006
+silver              0.8592      0.8603   +0.0011
+bronze              0.8727      0.8744   +0.0017
+precision           0.7507      0.7465   -0.0042
+recall              0.7152      0.7211   +0.0059
+depth                    6           6          
+learning rate          0.1         0.1          
+trees                  153         110          
+
+largest change for one tier: gold +0.0006
+
+The gate already checked the floor and the margin. Your questions: is any tier worse in a way the business would mind?
+Is the gain worth a change in production? If yes:
+  make promote VERSION=v7 APPROVED_BY="<your name and role>" REASON="<why>"
+If no, do nothing: the champion stays, and this report is your record of looking.

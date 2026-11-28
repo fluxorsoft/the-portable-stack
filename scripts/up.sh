@@ -47,6 +47,8 @@ if [ "$TARGET" = "k3s" ]; then
     pg -c "create database model_registry"
     note "database model_registry: created (the Model Registry keeps its records in it)"
   fi
+  pg -q -v ON_ERROR_STOP=1 -f deploy/model_approvals.sql
+  note "table ml.model_approvals: there, append-only (deploy/model_approvals.sql)"
   # Pods find the database as gift-postgres:5432, the same name as on the laptop, so no pipeline, step or
   # registry setting changes: a Service with no selector, and an EndpointSlice that points it at the server.
   node_ip=${GIFT_PG_NODE_IP:-$(kc get nodes -o jsonpath='{.items[0].status.addresses[?(@.type=="InternalIP")].address}')}
@@ -115,6 +117,8 @@ else
     docker exec gift-postgres createdb -U gift model_registry
     note "database model_registry: created (the Model Registry keeps its records in it)"
   fi
+  docker exec -i gift-postgres psql -U gift -d gift -q -v ON_ERROR_STOP=1 < deploy/model_approvals.sql
+  note "table ml.model_approvals: there, append-only (deploy/model_approvals.sql)"
 fi
 
 # --- 3. Kubeflow Pipelines --------------------------------------------------------------------------------------
@@ -208,8 +212,7 @@ fi
 
 # --- 6. Where served models live --------------------------------------------------------------------------------
 say "7/8 The serving namespace gift-serving, and the keys to KFP's artifact store"
-# only the namespace and its service account: the model itself comes later, from make serve (or, in Chapter 23,
-# from Argo CD, which applies the whole of k8s/serving from main)
+# only the namespace and its service account: the model itself comes later, when a person runs make serve
 apply < k8s/serving/namespace.yaml
 b64d() { base64 -d 2>/dev/null || base64 -D; }   # -D on older macOS
 key=$(kc -n kubeflow get secret mlpipeline-minio-artifact -o jsonpath='{.data.accesskey}' | b64d)

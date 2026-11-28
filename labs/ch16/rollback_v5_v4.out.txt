@@ -1,0 +1,89 @@
+# 2026-11-28 05:27 UTC: Chapter 16, a promotion and its rollback, between two versions whose files exist (v4, v5)
+# docker exec merges the commands' output and time's report out of order: each 'real' line belongs to the latest
+# 'time' command started before it (promote v5 1.9 s, serve v5 12.7 s, promote v4 1.5 s, serve v4 6.2 s).
+# The approver's name in the 2026-11-27 v4 row is replaced with a placeholder, as in the book.
+
+$ the registry, v4 and v5, before
+  (not captured: the listing failed before the promotion; at that point v4 was champion and v5 a candidate,
+   as the promote output below confirms)
+
+$ time make promote VERSION=v5 APPROVED_BY="Priya (retention lead)" REASON="..."
+
+real	0m1.913s
+user	0m0.949s
+sys	0m0.517s
+python deploy/promote.py --registry http://gift-kfp-control-plane:30081 --version "v5" --approved-by "Priya (retention lead)" \
+	--reason "canary passed its rule (Chapter 20): v5 to all customers"
+  mr = ModelRegistry(server_address=host, port=int(port), author=a.approved_by, is_secure=False)
+candidate gift-lapse-risk v5: test AUC 0.9102
+champion: v4, test AUC 0.9098
+registry: v5 is champion, v4 retired
+approval recorded in ml.model_approvals
+
+$ time make serve
+python deploy/serve.py --registry http://gift-kfp-control-plane:30081  \
+	| kubectl --context kind-gift-kfp apply -f -
+inferenceservice.serving.kserve.io/gift-lapse-risk configured
+kubectl --context kind-gift-kfp -n gift-serving delete inferenceservice,deployment,service,configmap -l gift/part=canary --ignore-not-found
+No resources found
+kubectl --context kind-gift-kfp -n gift-serving wait inferenceservice --all --for=condition=Ready --timeout=10m
+inferenceservice.serving.kserve.io/gift-lapse-risk condition met
+
+real	0m12.746s
+user	0m1.544s
+sys	0m1.239s
+
+$ make call
+python tools/call_model.py --customers 200 --model http://gift-kfp-control-plane:30082 --registry http://gift-kfp-control-plane:30081
+  mr = ModelRegistry(server_address=host, port=int(port), author="call", is_secure=False)
+champion v5: 200 calls; latency median 5.2 ms, 95th percentile 7.7 ms
+average risk 0.285; 44 to call, 19 to email
+
+# the rollback: v5 goes wrong in production (in this test, by decision), so promote v4 again
+$ time make promote VERSION=v4 APPROVED_BY="Priya (retention lead)" REASON="rollback: ..."
+python deploy/promote.py --registry http://gift-kfp-control-plane:30081 --version "v4" --approved-by "Priya (retention lead)" \
+	--reason "rollback: live test of a rollback, back to v4"
+  mr = ModelRegistry(server_address=host, port=int(port), author=a.approved_by, is_secure=False)
+candidate gift-lapse-risk v4: test AUC 0.9098
+champion: v5, test AUC 0.9102
+registry: v4 is champion, v5 retired
+approval recorded in ml.model_approvals
+
+$ time make serve
+
+real	0m1.460s
+user	0m0.882s
+sys	0m0.246s
+python deploy/serve.py --registry http://gift-kfp-control-plane:30081  \
+	| kubectl --context kind-gift-kfp apply -f -
+inferenceservice.serving.kserve.io/gift-lapse-risk configured
+kubectl --context kind-gift-kfp -n gift-serving delete inferenceservice,deployment,service,configmap -l gift/part=canary --ignore-not-found
+No resources found
+kubectl --context kind-gift-kfp -n gift-serving wait inferenceservice --all --for=condition=Ready --timeout=10m
+inferenceservice.serving.kserve.io/gift-lapse-risk condition met
+
+$ make call
+
+real	0m6.175s
+user	0m2.206s
+sys	0m3.240s
+python tools/call_model.py --customers 200 --model http://gift-kfp-control-plane:30082 --registry http://gift-kfp-control-plane:30081
+  mr = ModelRegistry(server_address=host, port=int(port), author="call", is_secure=False)
+champion v4: 200 calls; latency median 4.3 ms, 95th percentile 7.4 ms
+average risk 0.285; 44 to call, 19 to email
+
+$ the registry, v4 and v5, after
+  v4  stage champion   approved_by Priya (retention lead)  promoted_at 2026-11-28T05:27:43+00:00  retired_at 2026-11-28T05:27:19+00:00
+  v5  stage retired    approved_by Priya (retention lead)  promoted_at 2026-11-28T05:27:19+00:00  retired_at 2026-11-28T05:27:43+00:00
+
+$ psql -c "select promoted_at, version, replaced, approved_by, candidate_auc as cand, replaced_auc as repl, reason from ml.model_approvals order by promoted_at"
+          promoted_at          | version | replaced |       approved_by        |  cand  |  repl  |                                     reason                                     
+-------------------------------+---------+----------+--------------------------+--------+--------+--------------------------------------------------------------------------------
+ 2026-11-27 15:03:51.511675+00 | v1      |          | Priya (retention lead)   | 0.9104 |        | first lapse model; reviewed test results and tiers
+ 2026-11-27 16:27:13.15549+00  | v2      | v1       | Priya (retention lead)   | 0.9105 | 0.9104 | same model, saved for KServe (one model file per folder)
+ 2026-11-27 16:31:18.156983+00 | v3      | v2       | Priya (retention lead)   | 0.9105 | 0.9105 | records its input order in the registry
+ 2026-11-27 22:41:43.563439+00 | v4      | v3       | <the author> (live test) | 0.9098 | 0.9105 | live test 2026-11-27: v4 from a clean cluster, test AUC within tolerance of v3
+ 2026-11-28 05:27:19.416332+00 | v5      | v4       | Priya (retention lead)   | 0.9102 | 0.9098 | canary passed its rule (Chapter 20): v5 to all customers
+ 2026-11-28 05:27:43.392017+00 | v4      | v5       | Priya (retention lead)   | 0.9098 | 0.9102 | rollback: live test of a rollback, back to v4
+(6 rows)
+

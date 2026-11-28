@@ -1,0 +1,52 @@
+# 2026-11-28 04:11 UTC: Chapter 11, the contract broken on purpose, a training run, and the restore
+
+$ bash labs/ch11/contract_break.sh break training
+before:
+  training rows (snapshot_date <= 2026-08-10): 433274; days_since_last_order empty in 0.0% of them (the contract's fourth check, limit 30%)
+  all of gold.order_features, every week: 607078 rows; empty in 9.1% (what the check read before the fix)
+  fingerprint of days_since_last_order: 5aa19cbbdfc97f49e89f630be0399909
+emptied days_since_last_order where feature_timestamp >= '2026-04-06' AND feature_timestamp <= '2026-08-10': 167545 rows (saved in lab_backup.order_features_recency)
+after:
+  training rows (snapshot_date <= 2026-08-10): 433274; days_since_last_order empty in 35.4% of them (the contract's fourth check, limit 30%)
+  all of gold.order_features, every week: 607078 rows; empty in 34.9% (what the check read before the fix)
+  fingerprint of days_since_last_order: 0270c214bad80588c4bfc79dfddf0b37
+
+$ time make train
+python pipelines/training_pipeline.py --run --wait --host http://gift-kfp-control-plane:30080  \
+	  \
+	 
+compiled training_pipeline.yaml
+/usr/local/lib/python3.11/site-packages/kfp/client/client.py:161: FutureWarning: This client only works with Kubeflow Pipeline v2.0.0-beta.2 and later versions.
+  warnings.warn(
+Experiment details: http://gift-kfp-control-plane:30080/#/experiments/details/706606cd-c608-4f62-8f57-e41c996345d4
+Run details: http://gift-kfp-control-plane:30080/#/runs/details/534ab3b4-45e0-4fd6-a997-cc4037fe2714
+run 534ab3b4-45e0-4fd6-a997-cc4037fe2714
+state: FAILED
+make: *** [Makefile:123: train] Error 1
+
+real	3m45.155s
+user	0m2.618s
+sys	0m0.188s
+make train exit code: 2
+
+$ python labs/ch12/run_steps.py 534ab3b4-45e0-4fd6-a997-cc4037fe2714
+run 534ab3b4-45e0-4fd6-a997-cc4037fe2714  'gift-lapse-risk-full'  FAILED  3.6 minutes  (created 2026-11-28 04:11:59, finished 04:15:37 UTC)
+  resolve-dates  SUCCEEDED       31 s
+  check-contract FAILED         157 s
+  extract        not started 
+  train          not started 
+  evaluate       not started 
+  gate           not started 
+
+$ kubectl -n kubeflow logs <the check-contract pod> -c main | tail -2
+    raise RuntimeError("DATA CONTRACT BROKEN: " + "; ".join(problems))
+RuntimeError: DATA CONTRACT BROKEN: days_since_last_order is empty in 35.4% of the training rows (limit 30%)
+
+$ the registry after the run: versions
+v1 v2 v3 v4 v5 v6
+
+$ bash labs/ch11/contract_break.sh restore
+restored from lab_backup.order_features_recency, and dropped the copy
+training rows (snapshot_date <= 2026-08-10): 433274; days_since_last_order empty in 0.0% of them (the contract's fourth check, limit 30%)
+all of gold.order_features, every week: 607078 rows; empty in 9.1% (what the check read before the fix)
+fingerprint of days_since_last_order: 5aa19cbbdfc97f49e89f630be0399909

@@ -1,9 +1,10 @@
-# Chapter 23: the served champion, as Argo CD applies it from main (make gitops). Written by deploy/serve.py:
+# Chapter 19: what deploy/serve.py writes for the champion (v4, at the live test), kept here so you can read it:
 #
 #   python deploy/serve.py > k8s/serving/inferenceservice.yaml
 #
-# then a pull request: a person reviews it, and the merge is what changes the cluster. make serve (kubectl apply)
-# still works for the labs of Chapters 19 and 20; Argo CD then shows the Application as OutOfSync until main agrees.
+# You do not apply this file to deploy. make serve writes the same YAML from the registry's champion at that moment
+# and applies it (kubectl apply), and a person runs it after make promote. Nothing in Book 4 applies this folder on
+# its own: CI (Chapter 23) only checks the code.
 apiVersion: serving.kserve.io/v1beta1
 kind: InferenceService
 metadata:

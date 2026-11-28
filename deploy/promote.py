@@ -6,19 +6,23 @@ What it does, in order, stopping at the first failure:
   1. the gate again: the version must reach the floor and not be worse than today's champion by more than the
      tolerance (the pipeline checked this too, but promotion must never trust that it was run);
   2. marks the old champion "retired" and this version "champion", with who approved it and why;
-  3. adds a row to ml.model_approvals in PostgreSQL, a table that is only ever added to.
-In CI (Chapter 23) this runs only after a person approves the GitHub deployment; --approved-by comes from there.
+  3. adds a row to ml.model_approvals in PostgreSQL, a table that is only ever added to: a trigger refuses UPDATE,
+     DELETE and TRUNCATE (deploy/model_approvals.sql, which this script applies first, as scripts/up.sh does).
+A person runs it, and nothing is deployed by it: KServe changes only when a person then runs make serve (Chapter 19).
+In this book nothing deploys on its own, on the laptop or anywhere else; CI (Chapter 23) only checks the code.
 --registry is the registry's address (kubectl -n kubeflow port-forward svc/model-registry-service 8081:8080).
 """
 import argparse
 import datetime as dt
 import os
 import sys
+from pathlib import Path
 
 import psycopg
 from model_registry import ModelRegistry
 
 MODEL = "gift-lapse-risk"
+APPROVALS_SQL = Path(__file__).with_name("model_approvals.sql")
 FLOOR, TOLERANCE = 0.85, 0.005
 
 
@@ -57,10 +61,7 @@ def main(a) -> int:
 
     with psycopg.connect(host=a.db_host, port=a.db_port, dbname="gift", user="gift",
                          password=os.environ.get("GIFT_PG_PASSWORD", "gift-dev-only")) as conn:
-        conn.execute("CREATE SCHEMA IF NOT EXISTS ml")
-        conn.execute("""CREATE TABLE IF NOT EXISTS ml.model_approvals (
-            promoted_at timestamptz, model text, version text, replaced text, approved_by text, reason text,
-            candidate_auc double precision, replaced_auc double precision)""")
+        conn.execute(APPROVALS_SQL.read_text())  # the table and its append-only trigger, if they are not there yet
         conn.execute("INSERT INTO ml.model_approvals VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
                      (now, MODEL, cand.name, champ.name if champ else None, a.approved_by, a.reason, cand_auc, champ_auc))
     print("approval recorded in ml.model_approvals")

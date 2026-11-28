@@ -1,0 +1,57 @@
+# 2026-11-28 04:22 UTC: Chapter 22, the weekly retrain recurring run with until=latest, fired once and paused again
+
+old recurring run b9f7a071-bd04-48c2-86fc-cbe9a0455d15: status DISABLED, cron '0 0 5 * * 1', parameters {'learning_rate': 0.1, 'margin': 0.005, 'max_depth': 6} (until not given: the default 2026-08-10)
+deleted it
+
+$ python pipelines/training_pipeline.py --schedule --cron '0 25 4 * * *'   (once a day at 04:25 UTC, so it fires in a few minutes)
+compiled training_pipeline.yaml
+Experiment details: http://gift-kfp-control-plane:30080/#/experiments/details/706606cd-c608-4f62-8f57-e41c996345d4
+recurring run 7dd7ee17-c54a-49b1-94af-c9878040d1bc: cron '0 25 4 * * *' (seconds first; UTC)
+paused: status DISABLED
+its parameters: {'learning_rate': 0.1, 'margin': 0.005, 'max_depth': 6, 'until': 'latest'}
+
+enabled at 04:22:12 UTC: status ENABLED
+the recurring run started run 1b435b53-e48d-48d7-89dc-6c332139e37f ('gift-lapse-risk-weekly-regm22m-1-1499625404') at 04:25:10 UTC
+paused again: status DISABLED
+state: SUCCEEDED, finished 04:41:35 UTC
+RUN_ID=1b435b53-e48d-48d7-89dc-6c332139e37f
+
+real	19m37.541s
+user	0m12.233s
+sys	0m2.605s
+
+$ python labs/ch12/run_steps.py 1b435b53-e48d-48d7-89dc-6c332139e37f
+run 1b435b53-e48d-48d7-89dc-6c332139e37f  'gift-lapse-risk-weekly-regm22m-1-1499625404'  SUCCEEDED  16.4 minutes  (created 2026-11-28 04:25:10, finished 04:41:35 UTC)
+  resolve-dates  SUCCEEDED       31 s
+  check-contract SUCCEEDED      194 s
+  extract        SUCCEEDED      212 s
+  train          SUCCEEDED      171 s
+  evaluate       SUCCEEDED      200 s
+  gate           SUCCEEDED       34 s
+  register       SUCCEEDED       31 s
+
+$ what the steps printed (kubectl logs ... -c main)
+  GATE PASSED: AUC 0.9105, champion v4 0.9098
+  until=latest: the newest complete week in gold.lapse_entities is 2026-08-10
+  registered gift-lapse-risk v7: minio://mlpipeline/v2/artifacts/gift-lapse-risk-full/1b435b53-e48d-48d7-89dc-6c332139e37f/train/483f1b85-1828-40b1-9667-3616d3d64c4c/model
+  433274 rows up to 2026-08-10, lapse rate 0.224, days_since_last_order empty in 0.0%
+      "Output": "433274 rows up to 2026-08-10, lapse rate 0.224, days_since_last_order empty in 0.0%"
+
+$ the registry: every version, its stage and test AUC
+  v1   retired    0.9104  run 8c196165
+  v2   retired    0.9105  run f5cd4f35
+  v3   retired    0.9105  run a9d1f3e6
+  v4   champion   0.9098  run 3b11d58d
+  v5   candidate  0.9102  run 73478588
+  v6   candidate  0.9098  run 2beebe06
+  v7   candidate  0.9105  run 1b435b53
+
+# the temporary daily schedule deleted, and the weekly one created again, paused
+deleted 7dd7ee17-c54a-49b1-94af-c9878040d1bc
+$ make retrain-schedule
+python pipelines/training_pipeline.py --schedule --host http://gift-kfp-control-plane:30080
+compiled training_pipeline.yaml
+recurring run 4cbc2e92-8326-4519-b2d5-c091c637d378: cron '0 0 5 * * 1' (seconds first; UTC)
+paused: status DISABLED
+gift-weekly-drift                DISABLED  cron '0 0 6 * * 1'  max_concurrency 1  parameters {}
+gift-lapse-risk-weekly-retrain   DISABLED  cron '0 0 5 * * 1'  max_concurrency 1  parameters {'learning_rate': 0.1, 'margin': 0.005, 'max_depth': 6, 'until': 'latest'}

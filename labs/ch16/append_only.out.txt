@@ -1,0 +1,28 @@
+# 2026-11-28, 04:10 UTC: ml.model_approvals is append-only (deploy/model_approvals.sql, applied by make up)
+# as the user gift, the database's superuser and the table's owner, which the scripts use
+
+$ psql -c "select count(*) as rows_before from ml.model_approvals"
+ rows_before 
+-------------
+           4
+(1 row)
+
+
+$ psql -c "update ml.model_approvals set reason = 'edited' where version = 'v4'"
+ERROR:  model_approvals is append-only: UPDATE is refused (correct a mistake with a new row)
+CONTEXT:  PL/pgSQL function ml.refuse_change() line 3 at RAISE
+
+$ psql -c "delete from ml.model_approvals where version = 'v1'"
+ERROR:  model_approvals is append-only: DELETE is refused (correct a mistake with a new row)
+CONTEXT:  PL/pgSQL function ml.refuse_change() line 3 at RAISE
+
+$ psql -c "truncate ml.model_approvals"
+ERROR:  model_approvals is append-only: TRUNCATE is refused (correct a mistake with a new row)
+CONTEXT:  PL/pgSQL function ml.refuse_change() line 3 at RAISE
+
+$ psql -c "select count(*) as rows_after, count(*) filter (where reason = 'edited') as edited from ml.model_approvals"
+ rows_after | edited 
+------------+--------
+          4 |      0
+(1 row)
+
