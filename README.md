@@ -219,19 +219,19 @@ with no cloud account.
 | 8. Features without leakage | Point-in-time features | the gold models in [`dbt/`](dbt) |
 | 9. Kubeflow Pipelines on your laptop | Install KFP, open the UI | `make up` (the KFP step), `make forward` |
 | 10. Your first pipeline | Extract, train, evaluate | `python pipelines/lapse_pipeline.py --run --wait` |
-| 11. Data contracts as a step | A step that stops a bad run | `check_contract` in [`pipelines/training_pipeline.py`](pipelines/training_pipeline.py) |
-| 12. Tracking and reproducibility with KFP | Experiments, metrics, lineage, caching | `make train`, then the KFP UI; `--cache` reuses unchanged steps |
-| 13. Evaluation gates | A gate against the champion | `gate` in [`pipelines/training_pipeline.py`](pipelines/training_pipeline.py); `--margin` |
+| 11. Data contracts as a step | A step that stops a bad run; a break on purpose, and the restore | `check_contract` in [`pipelines/training_pipeline.py`](pipelines/training_pipeline.py), [`labs/ch11`](labs/ch11) |
+| 12. Tracking and reproducibility with KFP | Experiments, metrics, lineage, caching timed, row order | `make train`, then the KFP UI; `make train CACHE=1` reuses unchanged steps; [`labs/ch12`](labs/ch12) |
+| 13. Evaluation gates | A gate against the champion, and a refusal | `gate` in [`pipelines/training_pipeline.py`](pipelines/training_pipeline.py); `make train MARGIN=0 ...`; [`labs/ch13`](labs/ch13) |
 | 14. Explaining a model | TreeSHAP drivers, one customer, AUC by country and tier | `make explain`, [`labs/ch14`](labs/ch14) |
 | 15. The Kubeflow Model Registry | Versions and their stage | [`k8s/model-registry`](k8s/model-registry), the `register` step |
-| 16. Promotion with an approval, and rollback | A person promotes; `ml.model_approvals` | `make promote`, [`deploy/promote.py`](deploy/promote.py), [`labs/ch16`](labs/ch16) |
+| 16. Promotion with an approval, and rollback | A person promotes; `ml.model_approvals`, append-only; a rollback | `make promote`, [`deploy/promote.py`](deploy/promote.py), [`deploy/model_approvals.sql`](deploy/model_approvals.sql), [`labs/ch16`](labs/ch16) |
 | 17. Batch scoring | This week's list in `ml.weekly_at_risk` | `make score`, [`pipelines/scoring_pipeline.py`](pipelines/scoring_pipeline.py), [`labs/ch17`](labs/ch17) |
 | 18. Serving layers and online features | Concepts | |
 | 19. Serving with KServe | Serve the champion, call it | [`k8s/serving`](k8s/serving), `make serve`, `make call`, [`labs/ch19`](labs/ch19) |
 | 20. Canaries and A/B tests | 10% to a challenger, 500 calls, a written rule, rollback | `make serve CANARY=v5 PERCENT=10`, `make canary-report`, `make serve`, [`labs/ch20`](labs/ch20) |
 | 21. Monitoring drift | This week against the training weeks; broken tracking; a paused schedule | `make drift`, `make drift-broken`, `make drift-schedule`, [`pipelines/drift_pipeline.py`](pipelines/drift_pipeline.py), [`labs/ch21`](labs/ch21) |
-| 22. Retraining with a person in the loop | A paused weekly retrain, one run, the review | `make retrain-schedule`, `make train`, `make review`, [`deploy/review.py`](deploy/review.py), [`labs/ch22`](labs/ch22) |
-| 23. CI/CD | Checks on every pull request; deploying stays a person's step (`make promote`, `make serve`) | [`.github/workflows/checks.yml`](.github/workflows/checks.yml), `make gitops`, [`k8s/gitops`](k8s/gitops), [`labs/ch23`](labs/ch23) |
+| 22. Retraining with a person in the loop | A paused weekly retrain on the newest complete week (`until=latest`), one run, the review | `make retrain-schedule`, `make train`, `make review`, [`deploy/review.py`](deploy/review.py), [`labs/ch22`](labs/ch22) |
+| 23. CI/CD | Checks on every pull request; deploying stays a person's step (`make promote`, `make serve`) | [`.github/workflows/checks.yml`](.github/workflows/checks.yml), [`labs/ch23`](labs/ch23) |
 | 24. Running it yourself | Lineage, backup and a restore test, upgrades, cost | `make lineage`, `make backup`, `make upgrades`, `make cost`, [`labs/ch24`](labs/ch24) |
 | 25. From laptop to an on-premises server | The same repository on k3s on one Linux server, PostgreSQL from apt | `make up TARGET=k3s` and the rest with `TARGET=k3s`, [On a server: k3s](#on-a-server-k3s-chapter-25), [`labs/ch25`](labs/ch25) |
 | 26. Porting to AWS, Azure, GCP or anywhere | Concepts | [Moving to EKS, AKS, GKE or on-premises](#moving-to-eks-aks-gke-or-on-premises) |
@@ -239,7 +239,8 @@ with no cloud account.
 | 28. Where a platform helps: Pipewright | Concepts | |
 
 The measured results of these labs, and what had to be fixed to get them, are in
-[`docs/live-test-2026-11-28-labs.md`](docs/live-test-2026-11-28-labs.md).
+[`docs/live-test-2026-11-28-labs.md`](docs/live-test-2026-11-28-labs.md), and for Chapters 11, 12, 13, 16 and 22 in
+[`docs/live-test-2026-11-28-local.md`](docs/live-test-2026-11-28-local.md).
 
 ## Step by step, without make
 
@@ -745,7 +746,7 @@ The database runs in UTC (see `compose.yaml`), so a date always means a UTC date
 | [`kind/`](kind) | The kind cluster, with and without fixed ports |
 | [`scripts/`](scripts) | `up`, `down`, `status`, `forward`, `check-pins` (bash), and PowerShell wrappers |
 | [`k8s/model-registry/`](k8s/model-registry) | The Model Registry on our PostgreSQL |
-| [`k8s/serving/`](k8s/serving) | The serving namespace, its service account, and the champion's InferenceService |
+| [`k8s/serving/`](k8s/serving) | The serving namespace and its service account; an example of the InferenceService `make serve` writes |
 | [`k8s/access/`](k8s/access) | NodePort services for the toolbox and fixed ports |
 | [`k8s/onprem/`](k8s/onprem) | Chapter 25: the KFP UI through k3s's Traefik ingress (a server only) |
 | [`data/`](data) | The data generator and the bronze loader |
