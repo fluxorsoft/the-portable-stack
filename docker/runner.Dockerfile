@@ -16,7 +16,7 @@ FROM registry.k8s.io/kubectl:v1.36.1 AS kubectl
 FROM ${TOOLBOX_IMAGE}
 ARG KIND_VERSION=v0.27.0
 RUN apt-get update \
- && apt-get install -y --no-install-recommends make curl ca-certificates \
+ && apt-get install -y --no-install-recommends make curl ca-certificates openssh-client \
  && rm -rf /var/lib/apt/lists/* \
  && curl -fsSLo /usr/local/bin/kind "https://kind.sigs.k8s.io/dl/${KIND_VERSION}/kind-linux-amd64" \
  && chmod +x /usr/local/bin/kind

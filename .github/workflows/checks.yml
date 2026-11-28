@@ -1,0 +1,48 @@
+# Chapter 23: runs on every pull request and every push to main. Free and quick, and it needs no cluster and no
+# database: it catches a broken pipeline, a broken dbt project or a broken script in review, not on Monday morning
+# when the recurring run starts it.
+#
+#   ruff                      the Python code
+#   compile every pipeline    the KFP SDK turns each pipeline into its YAML, which fails on a broken pipeline
+#   dbt parse                 the dbt project: every model, test and reference resolves (no database needed)
+#   shellcheck                the bash scripts
+#   docker compose config     compose.yaml is valid
+name: checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install the pinned packages the checks need
+        run: |
+          pip install kfp==2.18.2 kfp-kubernetes==2.18.2 ruff==0.17.6 -r dbt/requirements.txt -c constraints.txt
+      - name: Lint (ruff)
+        run: ruff check .
+      - name: Compile every pipeline
+        run: |
+          for p in pipelines/*_pipeline.py; do
+            python "$p" || exit 1
+          done
+      - name: dbt parse
+        working-directory: dbt
+        run: dbt parse --profiles-dir .
+      - name: shellcheck
+        run: shellcheck --version | head -2 && shellcheck scripts/*.sh labs/*/*.sh
+      - name: docker compose config
+        run: |
+          docker network create kind   # compose.yaml joins the external network the kind cluster makes
+          docker compose --profile tools config --quiet && echo "compose.yaml is valid"

@@ -158,7 +158,9 @@ fi
 
 # --- 6. Where served models live --------------------------------------------------------------------------------
 say "7/8 The serving namespace gift-serving, and the keys to KFP's artifact store"
-apply_kustomize "k8s/serving"
+# only the namespace and its service account: the model itself comes later, from make serve (or, in Chapter 23,
+# from Argo CD, which applies the whole of k8s/serving from main)
+apply < k8s/serving/namespace.yaml
 b64d() { base64 -d 2>/dev/null || base64 -D; }   # -D on older macOS
 key=$(kc -n kubeflow get secret mlpipeline-minio-artifact -o jsonpath='{.data.accesskey}' | b64d)
 secret=$(kc -n kubeflow get secret mlpipeline-minio-artifact -o jsonpath='{.data.secretkey}' | b64d)

@@ -1,0 +1,27 @@
+# Chapter 23: the served champion, as Argo CD applies it from main (make gitops). Written by deploy/serve.py:
+#
+#   python deploy/serve.py > k8s/serving/inferenceservice.yaml
+#
+# then a pull request: a person reviews it, and the merge is what changes the cluster. make serve (kubectl apply)
+# still works for the labs of Chapters 19 and 20; Argo CD then shows the Application as OutOfSync until main agrees.
+apiVersion: serving.kserve.io/v1beta1
+kind: InferenceService
+metadata:
+  name: gift-lapse-risk
+  namespace: gift-serving
+  labels:
+    model-version: "v4"
+  annotations:
+    gift/champion: "v4"
+spec:
+  predictor:
+    serviceAccountName: gift-serving
+    minReplicas: 1
+    maxReplicas: 2
+    model:
+      modelFormat:
+        name: xgboost
+      storageUri: s3://mlpipeline/v2/artifacts/gift-lapse-risk-full/3b11d58d-6330-4027-9106-ab6c433581d9/train/624f81b1-6130-4247-b8bd-428e89fa0b17/model/serve
+      resources:
+        requests: {cpu: 100m, memory: 256Mi}
+        limits: {cpu: "1", memory: 1Gi}
