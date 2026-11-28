@@ -122,7 +122,7 @@ def scoring_pipeline(db_host: str = "gift-postgres", registry: str = REGISTRY_HO
     champ.set_caching_options(False)  # the champion can change between runs: always ask the registry again
     s = score(host=db_host, sql=WEEK_SQL, week=week, kfp_ui=KFP_UI, model_uri=champ.outputs["uri"],
               model_version=champ.outputs["version"], columns=champ.outputs["columns"],
-              run_id=dsl.PIPELINE_JOB_ID_PLACEHOLDER, call_from=call_from, email_from=email_from)
+              run_id=dsl.PIPELINE_JOB_ID_PLACEHOLDR, call_from=call_from, email_from=email_from)
     s.set_display_name("score and write the list").set_memory_request("1G").set_memory_limit("2G")
     s.set_caching_options(False)
     kubernetes.use_secret_as_env(s, secret_name="gift-postgres", secret_key_to_env={"password": "PGPASSWORD"})
