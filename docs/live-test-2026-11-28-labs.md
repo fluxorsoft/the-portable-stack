@@ -182,6 +182,10 @@ run's metrics, so `tools/stack.py` reads them from KFP's MySQL (`metadb`) throug
 
 ## Chapter 23: CI/CD and GitOps
 
+> **Decision after this test (2026-11-28):** Argo CD was removed from the stack and the repository. Book 4 keeps CI in
+> GitHub Actions and leaves deploying as a person's approved step (`make promote`, `make serve`); pull-based GitOps
+> is explained in Chapter 23 as an option for larger teams, not built. The notes below record what was tried.
+
 **The repository.** `gh repo create fluxorsoft/the-portable-stack --private`, then `git push`: the history went up as
 it was. (On this laptop git needs Windows' certificate store, `http.sslBackend=schannel`, set for this repository
 only, because the antivirus inspects TLS.)

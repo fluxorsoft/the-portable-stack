@@ -62,7 +62,7 @@ endif
 
 .PHONY: help check venv toolbox up down purge status forward unforward data train promote serve call lint \
 	explain score canary-report drift drift-broken drift-schedule retrain-schedule review lineage backup cost \
-	upgrades gitops gitops-down
+	upgrades
 
 help:  ## this list
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-17s %s\n", $$1, $$2}'
@@ -161,8 +161,3 @@ cost:  ## Chapter 24: what the stack uses on your laptop (docker stats)
 upgrades:  ## Chapter 24: each pin in versions.env against the project's newest release (upgrades nothing)
 	bash labs/ch24/upgrades.sh
 
-gitops:  ## Chapter 23: Argo CD keeps k8s/serving on main in step with the cluster [REPO=owner/name]
-	bash scripts/gitops.sh
-
-gitops-down:  ## remove Argo CD (what it applied stays)
-	bash scripts/gitops.sh --remove

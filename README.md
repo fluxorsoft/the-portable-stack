@@ -230,7 +230,7 @@ with no cloud account.
 | 20. Canaries and A/B tests | 10% to a challenger, 500 calls, a written rule, rollback | `make serve CANARY=v5 PERCENT=10`, `make canary-report`, `make serve`, [`labs/ch20`](labs/ch20) |
 | 21. Monitoring drift | This week against the training weeks; broken tracking; a paused schedule | `make drift`, `make drift-broken`, `make drift-schedule`, [`pipelines/drift_pipeline.py`](pipelines/drift_pipeline.py), [`labs/ch21`](labs/ch21) |
 | 22. Retraining with a person in the loop | A paused weekly retrain, one run, the review | `make retrain-schedule`, `make train`, `make review`, [`deploy/review.py`](deploy/review.py), [`labs/ch22`](labs/ch22) |
-| 23. CI/CD and GitOps | Checks on every pull request; Argo CD syncing `k8s/serving` | [`.github/workflows/checks.yml`](.github/workflows/checks.yml), `make gitops`, [`k8s/gitops`](k8s/gitops), [`labs/ch23`](labs/ch23) |
+| 23. CI/CD | Checks on every pull request; deploying stays a person's step (`make promote`, `make serve`) | [`.github/workflows/checks.yml`](.github/workflows/checks.yml), `make gitops`, [`k8s/gitops`](k8s/gitops), [`labs/ch23`](labs/ch23) |
 | 24. Running it yourself | Lineage, backup and a restore test, upgrades, cost | `make lineage`, `make backup`, `make upgrades`, `make cost`, [`labs/ch24`](labs/ch24) |
 | 25. From laptop to any cloud | Move the stack | [Moving to EKS, AKS, GKE or on-premises](#moving-to-eks-aks-gke-or-on-premises) |
 | 26. End to end | | Added as the chapter is written |
@@ -555,17 +555,7 @@ KServe names each model after its InferenceService, so the challenger in `gift-l
 `/v1/models/gift-lapse-risk-canary:predict`, not at the champion's path. The router renames the path for it. Before
 that fix, the live test's 43 challenger calls all failed with 404, and the decision rule said ROLL BACK.
 
-### kubectl get application says "not found" for the Argo CD Application
 
-KFP installs a kind called Application too (`applications.app.k8s.io`), and `kubectl get application` finds that one.
-Use the full name: `kubectl -n argocd get applications.argoproj.io gift-serving`.
-
-### Argo CD: "ssh: unable to authenticate" and "Deploy keys are disabled for this repository"
-
-Argo CD reads the repository with a deploy key. If `gh repo deploy-key add` answers `HTTP 422 ... Deploy keys are
-disabled for this repository`, the GitHub organisation does not allow deploy keys; an owner must allow them
-(organisation Settings, Member privileges). Until then the Application shows `Unknown` with `ssh: handshake failed:
-ssh: unable to authenticate`.
 
 ### Everything slows down, and the KFP UI restarts again and again
 
@@ -676,11 +666,10 @@ The database runs in UTC (see `compose.yaml`), so a date always means a UTC date
 | [`docker/runner.Dockerfile`](docker/runner.Dockerfile) | The runner: the toolbox plus make, kind, kubectl and the docker CLI (Windows and antivirus) |
 | [`requirements.txt`](requirements.txt), [`constraints.txt`](constraints.txt) | The Python packages, pinned |
 | [`kind/`](kind) | The kind cluster, with and without fixed ports |
-| [`scripts/`](scripts) | `up`, `down`, `status`, `forward`, `check-pins`, `gitops` (bash), and PowerShell wrappers |
+| [`scripts/`](scripts) | `up`, `down`, `status`, `forward`, `check-pins` (bash), and PowerShell wrappers |
 | [`k8s/model-registry/`](k8s/model-registry) | The Model Registry on our PostgreSQL |
 | [`k8s/serving/`](k8s/serving) | The serving namespace, its service account, and the champion's InferenceService |
 | [`k8s/access/`](k8s/access) | NodePort services for the toolbox and fixed ports |
-| [`k8s/gitops/`](k8s/gitops) | The Argo CD Application that keeps `k8s/serving` in step with main (Chapter 23) |
 | [`data/`](data) | The data generator and the bronze loader |
 | [`dbt/`](dbt) | The dbt project: silver and gold |
 | [`pipelines/`](pipelines) | The KFP pipelines: training (Chapters 10 to 13, 22), scoring (17), drift (21) |
