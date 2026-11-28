@@ -1,0 +1,8 @@
+# the run after the KFP API came back (make train's client had lost the connection; see manual_run.out.txt)
+run 2beebe06-8219-4666-bde8-011acae40597 state: SUCCEEDED created 2026-11-28 00:21:37+00:00 finished 2026-11-28 01:04:52+00:00
+v1  retired   0.9104  run 8c196165
+v2  retired   0.9105  run f5cd4f35
+v3  retired   0.9105  run a9d1f3e6
+v4  champion  0.9098  run 3b11d58d
+v5  candidate 0.9102  run 73478588
+v6  candidate 0.9098  run 2beebe06

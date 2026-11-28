@@ -20,6 +20,9 @@ from pathlib import Path
 from kfp import Client, compiler, dsl, kubernetes
 from kfp.dsl import Metrics, Output
 
+sys.path.insert(0, str(Path(__file__).parent))
+from lapse_pipeline import wait_for  # noqa: E402  waits for a run, even through a KFP API restart
+
 BASE = "python:3.11-slim"
 PACKAGES = ["psycopg[binary]==3.2.3"]
 
@@ -125,7 +128,8 @@ def main(a) -> int:
     client = Client(host=a.host)
     if a.schedule:
         exp = client.create_experiment("gift-lapse-risk")
-        job = client.create_recurring_run(exp.experiment_id, job_name="gift-weekly-drift", pipeline_package_path=str(out),
+        job = client.create_recurring_run(exp.experiment_id, job_name="gift-weekly-drift",
+                                          pipeline_package_path=str(out),
                                           cron_expression=a.cron, max_concurrency=1, enable_caching=False)
         print(f"recurring run {job.recurring_run_id}: cron '{a.cron}' (seconds first; UTC)")
         client.disable_recurring_run(job.recurring_run_id)
@@ -137,7 +141,7 @@ def main(a) -> int:
         arguments={"broken": a.broken, "week": a.week}, enable_caching=False)
     print("run", run.run_id)
     if a.wait:
-        done = client.wait_for_run_completion(run.run_id, timeout=3600)
+        done = wait_for(client, run.run_id)  # keeps waiting if the KFP API restarts
         print("state:", done.state)
         if done.state != "SUCCEEDED":
             return 1

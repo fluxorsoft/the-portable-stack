@@ -1,0 +1,18 @@
+python pipelines/training_pipeline.py --run --wait --host http://gift-kfp-control-plane:30080  \
+compiled training_pipeline.yaml
+run 2beebe06-8219-4666-bde8-011acae40597
+WARNING:urllib3.connectionpool:Retrying (Retry(total=2, connect=None, read=None, redirect=None, status=None)) after connection broken by 'ConnectionResetError(104, 'Connection reset by peer')': /apis/v2beta1/runs/2beebe06-8219-4666-bde8-011acae40597
+WARNING:urllib3.connectionpool:Retrying (Retry(total=2, connect=None, read=None, redirect=None, status=None)) after connection broken by 'ConnectionResetError(104, 'Connection reset by peer')': /apis/v2beta1/runs/2beebe06-8219-4666-bde8-011acae40597
+WARNING:urllib3.connectionpool:Retrying (Retry(total=2, connect=None, read=None, redirect=None, status=None)) after connection broken by 'ConnectionResetError(104, 'Connection reset by peer')': /apis/v2beta1/runs/2beebe06-8219-4666-bde8-011acae40597
+WARNING:urllib3.connectionpool:Retrying (Retry(total=2, connect=None, read=None, redirect=None, status=None)) after connection broken by 'NewConnectionError("HTTPConnection(host='gift-kfp-control-plane', port=30080): Failed to establish a new connection: [Errno 111] Connection refused")': /apis/v2beta1/runs/2beebe06-8219-4666-bde8-011acae40597
+WARNING:urllib3.connectionpool:Retrying (Retry(total=1, connect=None, read=None, redirect=None, status=None)) after connection broken by 'NewConnectionError("HTTPConnection(host='gift-kfp-control-plane', port=30080): Failed to establish a new connection: [Errno 111] Connection refused")': /apis/v2beta1/runs/2beebe06-8219-4666-bde8-011acae40597
+WARNING:urllib3.connectionpool:Retrying (Retry(total=0, connect=None, read=None, redirect=None, status=None)) after connection broken by 'NewConnectionError("HTTPConnection(host='gift-kfp-control-plane', port=30080): Failed to establish a new connection: [Errno 111] Connection refused")': /apis/v2beta1/runs/2beebe06-8219-4666-bde8-011acae40597
+Traceback (most recent call last):   [62 lines of the traceback cut]
+urllib3.exceptions.MaxRetryError: HTTPConnectionPool(host='gift-kfp-control-plane', port=30080): Max retries exceeded with url: /apis/v2beta1/runs/2beebe06-8219-4666-bde8-011acae40597 (Caused by NewConnectionError("HTTPConnection(host='gift-kfp-control-plane', port=30080): Failed to establish a new connection: [Errno 111] Connection refused"))
+make: *** [Makefile:104: train] Error 1
+
+real	20m13.082s
+user	0m40.527s
+sys	0m11.687s
+(the KFP UI, which carries the API on port 30080, was restarting under load; the run went on in the cluster and
+ SUCCEEDED at 01:04:52 UTC: manual_run_result.out.txt. pipelines/*.py now keep waiting through such a restart.)

@@ -23,6 +23,9 @@ from typing import NamedTuple
 from kfp import Client, compiler, dsl, kubernetes
 from kfp.dsl import Dataset, Metrics, Output
 
+sys.path.insert(0, str(Path(__file__).parent))
+from lapse_pipeline import wait_for  # noqa: E402  waits for a run, even through a KFP API restart
+
 PACKAGES = ["pandas==2.2.3", "pyarrow==18.1.0", "xgboost==2.1.4", "scikit-learn==1.6.1", "psycopg[binary]==3.2.3"]
 REGISTRY = ["model-registry==0.3.18"]
 BASE = "python:3.11-slim"
@@ -139,7 +142,7 @@ def main(a) -> int:
                                                   experiment_name="gift-lapse-risk", arguments={"week": a.week})
     print("run", run.run_id)
     if a.wait:
-        done = client.wait_for_run_completion(run.run_id, timeout=3600)
+        done = wait_for(client, run.run_id)  # keeps waiting if the KFP API restarts
         print("state:", done.state)
         if done.state != "SUCCEEDED":
             return 1

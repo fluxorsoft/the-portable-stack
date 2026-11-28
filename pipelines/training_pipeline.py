@@ -20,7 +20,7 @@ from kfp import Client, compiler, dsl, kubernetes
 from kfp.dsl import Dataset, Input, Metrics, Model, Output
 
 sys.path.insert(0, str(Path(__file__).parent))
-from lapse_pipeline import TRAINING_SQL, extract  # noqa: E402  the same SQL and extract step as Chapter 10
+from lapse_pipeline import TRAINING_SQL, extract, wait_for  # noqa: E402  the same SQL and step as Chapter 10
 
 PACKAGES = ["pandas==2.2.3", "pyarrow==18.1.0", "xgboost==2.1.4", "scikit-learn==1.6.1", "psycopg[binary]==3.2.3"]
 REGISTRY = ["model-registry==0.3.18"]
@@ -207,7 +207,7 @@ def main(a) -> int:
         arguments={"margin": a.margin, "max_depth": a.max_depth, "learning_rate": a.learning_rate})
     print("run", run.run_id)
     if a.wait:
-        done = client.wait_for_run_completion(run.run_id, timeout=3600)
+        done = wait_for(client, run.run_id)  # keeps waiting if the KFP API restarts
         print("state:", done.state)
         if done.state != "SUCCEEDED":  # so make train (and CI) stops here, not at the next step
             return 1

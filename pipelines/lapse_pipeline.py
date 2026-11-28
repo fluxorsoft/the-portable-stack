@@ -124,6 +124,23 @@ def lapse_pipeline(db_host: str = "gift-postgres", until: str = "2026-08-10", tr
     e.set_display_name("evaluate on the test weeks").set_memory_request("1G").set_memory_limit("3G")
 
 
+def wait_for(client: Client, run_id: str, timeout: int = 3600):
+    """Waits for a run to finish, like client.wait_for_run_completion, but keeps waiting when the KFP API cannot be
+    reached for a while. The run itself goes on inside the cluster: the live test of 28 November lost the KFP UI
+    (it restarted under load) 20 minutes into a run, and the run finished anyway."""
+    import time
+    start, done_states = time.time(), {"SUCCEEDED", "FAILED", "SKIPPED", "CANCELED"}
+    while time.time() - start < timeout:
+        try:
+            run = client.get_run(run_id)
+            if run.state in done_states:
+                return run
+        except Exception as e:  # noqa: BLE001  the API is down for a while: say so and keep waiting
+            print(f"KFP API not reachable ({type(e).__name__}); still waiting for run {run_id}")
+        time.sleep(10)
+    raise TimeoutError(f"run {run_id} did not finish within {timeout} s")
+
+
 def main(a) -> int:
     out = Path(__file__).with_suffix(".yaml")
     compiler.Compiler().compile(lapse_pipeline, str(out))
@@ -135,7 +152,7 @@ def main(a) -> int:
                                                   experiment_name="gift-lapse-risk", enable_caching=a.cache)
     print("run", run.run_id, f"- watch it at {a.host}/#/runs/details/{run.run_id}")
     if a.wait:
-        done = client.wait_for_run_completion(run.run_id, timeout=3600)
+        done = wait_for(client, run.run_id)
         print("state:", done.state)
     return 0
 
