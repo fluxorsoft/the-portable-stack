@@ -12,5 +12,8 @@ psycopg[binary]==3.3.9      # talks to PostgreSQL: data/load_bronze.py, deploy/p
 -r dbt/requirements.txt     # dbt Core with the PostgreSQL adapter
 kfp==2.18.2                 # writes, compiles and runs the pipelines
 kfp-kubernetes==2.18.2      # lets a pipeline step read a Kubernetes secret (the database password)
-model-registry==0.3.18      # the Kubeflow Model Registry client (Chapter 9)
+model-registry==0.3.18      # the Kubeflow Model Registry client (Chapter 15)
+xgboost-cpu==2.1.4          # loads the champion's model file on your laptop (Chapter 14); the CPU-only
+                            # build of xgboost 2.1.4, the version the pipeline steps train with
+scikit-learn==1.6.1         # AUC by slice in the explain lab, the same version as the pipeline steps
 ruff==0.17.6                # checks the Python code: ruff check .

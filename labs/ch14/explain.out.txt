@@ -1,0 +1,37 @@
+python labs/ch14/explain.py --registry http://gift-kfp-control-plane:30081 --kfp http://gift-kfp-control-plane:30080
+champion v4 (test AUC 0.9098 in the registry)
+  files: minio://mlpipeline/v2/artifacts/gift-lapse-risk-full/3b11d58d-6330-4027-9106-ab6c433581d9/train/624f81b1-6130-4247-b8bd-428e89fa0b17/model
+  90733 test rows from PostgreSQL, test AUC 0.9098; read and explained in 236.5 s
+  SHAP values add up to the model's log-odds (largest difference 6.2e-06)
+
+what drives the model (average size of each input's push, test weeks):
+  sessions_30d               0.964   higher value, lower risk
+  days_since_last_order      0.394   higher value, higher risk
+  email_opt_in               0.312   higher value, lower risk
+  orders_lifetime            0.240   mixed
+  days_since_last_visit      0.234   higher value, higher risk
+  orders_90d                 0.222   higher value, lower risk
+  avg_resolution_hours_90d   0.200   higher value, higher risk
+  orders_30d                 0.156   higher value, lower risk
+
+why one customer scored 0.98 on 2026-08-10 (average starting point 0.19):
+  days_since_last_order      +1.10   (value 323)
+  tenure_days                +0.89   (value 480)
+  sessions_30d               +0.86   (value 0)
+  days_since_last_visit      +0.56   (value nan)
+  email_opt_in               +0.32   (value 0)
+  actually lapsed: yes
+
+test AUC by country (slices with at least 500 rows):
+  Belgium          0.9080   (2004 rows, lapse rate 32.7%)
+  France           0.9201   (3556 rows, lapse rate 28.1%)
+  Germany          0.9131   (3598 rows, lapse rate 26.7%)
+  Ireland          0.9146   (4339 rows, lapse rate 28.7%)
+  Netherlands      0.8829   (2855 rows, lapse rate 24.7%)
+  Spain            0.9235   (1655 rows, lapse rate 27.4%)
+  United Kingdom   0.9098   (72726 rows, lapse rate 26.8%)
+
+test AUC by loyalty tier:
+  bronze           0.8727   (10045 rows)
+  gold             0.9193   (63899 rows)
+  silver           0.8592   (16789 rows)
