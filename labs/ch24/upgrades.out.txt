@@ -1,0 +1,15 @@
+Kubeflow Pipelines       pinned 2.18.2    newest stable 2.18.2 of 2026-11-23
+    nothing newer: the pin is the newest release
+Kubeflow Model Registry  pinned v0.3.18   newest stable v0.3.18 of 2026-10-22
+    nothing newer: the pin is the newest release
+KServe                   pinned v0.21.0   newest stable v0.21.0 of 2026-09-25
+    nothing newer: the pin is the newest release
+cert-manager             pinned v1.21.3   newest stable v1.21.3 of 2026-10-23
+    newer: v1.22.0-alpha.0 (pre-release, 2026-11-24)
+kind                     pinned v0.27.0   newest stable v0.33.0 of 2026-08-26
+    newer: v0.33.0 (release, 2026-08-26)
+    newer: v0.32.0 (release, 2026-06-02)
+    newer: v0.31.0 (release, 2025-12-18)
+    newer: v0.30.0 (release, 2025-08-27)
+    newer: v0.29.0 (release, 2025-05-21)
+    newer: v0.28.0 (release, 2025-05-16)

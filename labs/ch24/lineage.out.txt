@@ -1,0 +1,18 @@
+KUBECTL="kubectl --context kind-gift-kfp" python labs/ch24/lineage.py --registry http://gift-kfp-control-plane:30081 --kfp http://gift-kfp-control-plane:30080
+1. champion: gift-lapse-risk v4 (registry id 5), stage champion, test AUC 0.9098
+   files: minio://mlpipeline/v2/artifacts/gift-lapse-risk-full/3b11d58d-6330-4027-9106-ab6c433581d9/train/624f81b1-6130-4247-b8bd-428e89fa0b17/model
+2. approved 2026-11-27 22:41 UTC by <the author> (live test); reason: live test 2026-11-27: v4 from a clean cluster, test AUC within tolerance of v3
+   test AUC 0.9098, replacing v3 at 0.9105
+3. trained by KFP run 3b11d58d-6330-4027-9106-ab6c433581d9
+   'gift-lapse-risk-full', SUCCEEDED, 2026-11-27 22:24 to 22:41 UTC, pipeline 'gift-lapse-risk-full'
+   settings: db_host=gift-postgres (default), evaluate_until=2026-06-01 (default), learning_rate=0.1, margin=0.005, max_depth=6, min_auc=0.85 (default), registry=http://model-registry-service.kubeflow.svc.cluster.local (default), train_until=2026-04-06 (default), until=2026-08-10 (default)
+4. training data: 433274 rows up to 2026-08-10
+   file: minio://mlpipeline/v2/artifacts/gift-lapse-risk-full/3b11d58d-6330-4027-9106-ab6c433581d9/extract/164a29c7-d721-4754-8c35-9528ed79fd7e/data
+5. the query (13 lines) read gold.customer_profile_features, gold.engagement_features, gold.lapse_entities, gold.order_features, gold.support_features:
+     SELECT e.customer_id, e.snapshot_date, e.lapsed,
+       p.country, p.loyalty_tier, p.email_opt_in, p.tenure_days,
+       o.orders_30d, o.orders_90d, o.orders_lifetime, o.spend_90d_gbp, o.avg_order_value_90d_gbp,
+     ...
+     WHERE e.snapshot_date <= %(until)s    -- until = 2026-08-10
+6. the same query today: 433274 rows, the same
+7. weekly list 2026-11-09: 2717 customers, scored 2026-11-28 00:19 UTC by run a64711cc-41cd-4ede-a3f1-087a2dd9e74c
