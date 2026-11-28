@@ -17,6 +17,7 @@ set -a
 set +a
 
 # The settings you can change. Set them before you run a script, for example: ACCESS=nodeport KFP_UI_PORT=9080
+TARGET="${TARGET:-kind}"                              # kind (your laptop) or k3s (a Linux server: Chapter 25)
 CLUSTER_NAME="${CLUSTER_NAME:-gift-kfp}"              # the kind cluster
 ACCESS="${ACCESS:-port-forward}"                      # port-forward (the default) or nodeport
 KFP_UI_PORT="${KFP_UI_PORT:-8080}"                    # the KFP UI on your laptop
@@ -25,6 +26,13 @@ MODEL_PORT="${MODEL_PORT:-8082}"                      # the served model on your
 GIFT_PG_PASSWORD="${GIFT_PG_PASSWORD:-gift-dev-only}" # the database password (a dev default; never use it for real)
 KUBECTL_VIA_NODE="${KUBECTL_VIA_NODE:-0}"             # 1: run kubectl inside the kind node (see Troubleshooting)
 KIND_INTERNAL="${KIND_INTERNAL:-0}"                   # 1: in the runner container, on the kind network (README)
+# TARGET=k3s only: the kubeconfig of the k3s server, and where PostgreSQL runs on it (installed with apt, outside
+# Kubernetes). Pods reach it through the Service gift-postgres in namespace kubeflow, which points at GIFT_PG_NODE_IP
+# (default: the node's own address, so pods reach the server they run on).
+K3S_KUBECONFIG="${K3S_KUBECONFIG:-$HOME/.kube/config}"
+GIFT_PG_HOST="${GIFT_PG_HOST:-127.0.0.1}"             # the database, as the scripts on the server reach it
+GIFT_PG_PORT="${GIFT_PG_PORT:-5432}"
+GIFT_PG_NODE_IP="${GIFT_PG_NODE_IP:-}"                # the database, as pods reach it (empty: the node's address)
 export GIFT_PG_PASSWORD
 
 NODE="${CLUSTER_NAME}-control-plane"                  # the Docker container that is the kind node
@@ -37,11 +45,16 @@ note() { printf '    %s\n' "$*"; }
 warn() { printf 'WARNING: %s\n' "$*" >&2; }
 die()  { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 need() { command -v "$1" >/dev/null 2>&1 || die "$1 is not installed: see Prerequisites in the README"; }
+case "$TARGET" in kind|k3s) ;; *) die "TARGET must be kind or k3s, not '$TARGET'" ;; esac
+# k3s's kubectl reads /etc/rancher/k3s/k3s.yaml (root only) unless KUBECONFIG says otherwise, even for kustomize
+if [ "$TARGET" = "k3s" ]; then export KUBECONFIG="$K3S_KUBECONFIG"; fi
 
 # kubectl, always against this cluster and never the one your kubeconfig happens to point at. With
 # KUBECTL_VIA_NODE=1 it runs inside the kind node instead, which avoids TLS from your laptop altogether.
 kc() {
-  if [ "$KUBECTL_VIA_NODE" = "1" ]; then
+  if [ "$TARGET" = "k3s" ]; then
+    kubectl --kubeconfig "$K3S_KUBECONFIG" "$@"
+  elif [ "$KUBECTL_VIA_NODE" = "1" ]; then
     docker exec -i "$NODE" kubectl --kubeconfig /etc/kubernetes/admin.conf "$@"
   else
     kubectl --context "kind-$CLUSTER_NAME" "$@"
@@ -133,7 +146,10 @@ json_str() {
   printf '"%s"' "$s"
 }
 
-cluster_exists() { kind get clusters 2>/dev/null | tr -d '\r' | grep -qx "$CLUSTER_NAME"; }
+cluster_exists() {
+  if [ "$TARGET" = "k3s" ]; then kc get --raw /readyz >/dev/null 2>&1; return; fi
+  kind get clusters 2>/dev/null | tr -d '\r' | grep -qx "$CLUSTER_NAME"
+}
 
 # In the runner container (KIND_INTERNAL=1, see "Windows and antivirus" in the README), 127.0.0.1 is the runner
 # itself, so kubectl reaches the API server by the node's name on the kind network: kind writes that kubeconfig

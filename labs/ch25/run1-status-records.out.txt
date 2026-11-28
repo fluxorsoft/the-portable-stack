@@ -1,0 +1,71 @@
+# Run 1, after training twice: make status, the approval log, the registry, volumes, disk
+$ make status TARGET=k3s
+
+==> PostgreSQL on the server
+    postgresql: active
+
+==> The k3s cluster
+    NAME                                               STATUS   ROLES           AGE   VERSION
+    onprem-server.europe-west2-a.c.pw-ebook.internal   Ready    control-plane   35m   v1.37.2+k3s1
+
+==> Deployments in kubeflow (READY shows ready/wanted)
+    NAME                              READY   UP-TO-DATE   AVAILABLE   AGE
+    cache-deployer-deployment         1/1     1            1           32m
+    cache-server                      1/1     1            1           32m
+    metadata-envoy-deployment         1/1     1            1           32m
+    metadata-grpc-deployment          1/1     1            1           32m
+    metadata-writer                   1/1     1            1           32m
+    ml-pipeline                       1/1     1            1           32m
+    ml-pipeline-persistenceagent      1/1     1            1           32m
+    ml-pipeline-scheduledworkflow     1/1     1            1           32m
+    ml-pipeline-ui                    1/1     1            1           32m
+    ml-pipeline-viewer-crd            1/1     1            1           32m
+    ml-pipeline-visualizationserver   1/1     1            1           32m
+    model-registry-deployment         1/1     1            1           30m
+    mysql                             1/1     1            1           32m
+    seaweedfs                         1/1     1            1           32m
+    workflow-controller               1/1     1            1           32m
+
+==> Deployments in cert-manager (READY shows ready/wanted)
+    NAME                      READY   UP-TO-DATE   AVAILABLE   AGE
+    cert-manager              1/1     1            1           30m
+    cert-manager-cainjector   1/1     1            1           30m
+    cert-manager-webhook      1/1     1            1           30m
+
+==> Deployments in kserve (READY shows ready/wanted)
+    NAME                                   READY   UP-TO-DATE   AVAILABLE   AGE
+    kserve-controller-manager              1/1     1            1           29m
+    kserve-localmodel-controller-manager   1/1     1            1           29m
+    llmisvc-controller-manager             1/1     1            1           29m
+
+==> Served models (namespace gift-serving)
+    NAME              URL                                               READY   PREV   LATEST   PREVROLLEDOUTREVISION   LATESTREADYREVISION   AGE
+    gift-lapse-risk   http://gift-lapse-risk-gift-serving.example.com   True                                                                  12m
+
+==> Pods that are not running
+    No resources found
+
+$ psql: ml.model_approvals
+          promoted_at          | version | replaced | approved_by  |  cand  |                         reason                         
+-------------------------------+---------+----------+--------------+--------+--------------------------------------------------------
+ 2026-11-28 02:34:36.090378+00 | v1      |          | <the author> | 0.9114 | reviewed the test results in the KFP UI, on the server
+(1 row)
+
+$ the registry: versions and stages
+v1 champion  test AUC 0.9114; pipeline run 5134633d-229b-4c2c-82be-a26ade244cb3
+v2 candidate  test AUC 0.9093; pipeline run 81d0b2c0-b17d-4c69-b5ff-a2af8dba6682
+$ kubectl get pvc -A
+NAMESPACE   NAME             STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+kubeflow    mysql-pv-claim   Bound    pvc-303ac495-205b-4c37-baec-7d4b509585f7   20Gi       RWO            local-path     <unset>                 32m
+kubeflow    seaweedfs-pvc    Bound    pvc-03fde2ca-fdd8-4fe1-aeca-ce23dc29e1ff   20Gi       RWO            local-path     <unset>                 32m
+$ kubectl -n kubeflow get svc gift-postgres; get endpointslice gift-postgres-1
+NAME            TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)    AGE
+gift-postgres   ClusterIP   10.43.254.121   <none>        5432/TCP   33m
+NAME              ADDRESSTYPE   PORTS   ENDPOINTS   AGE
+gift-postgres-1   IPv4          5432    10.60.0.2   33m
+$ df -h /; du -sh /var/lib/rancher/k3s /var/lib/postgresql
+/dev/root        58G   37G   22G  64% /
+30G	/var/lib/rancher/k3s
+2.5G	/var/lib/postgresql
+$ sudo k3s crictl images | wc -l
+38

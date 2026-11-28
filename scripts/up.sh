@@ -16,55 +16,105 @@
 #   KFP_UI_PORT, REGISTRY_PORT, MODEL_PORT   the ports on your laptop (default 8080, 8081, 8082)
 #   GIFT_PG_PASSWORD                 the database password (default gift-dev-only, for a laptop only)
 #   KUBECTL_VIA_NODE=1               run kubectl inside the kind node (when antivirus breaks kubectl's TLS)
+#   TARGET=k3s                       a Linux server with k3s and PostgreSQL already installed, instead of kind and
+#                                    Docker (Chapter 25; README, "On a server: k3s")
 # shellcheck source=lib.sh
 . "$(dirname "$0")/lib.sh"
 
 case "$ACCESS" in port-forward|nodeport) ;; *) die "ACCESS must be port-forward or nodeport, not '$ACCESS'" ;; esac
 
-say "Checking your laptop"
-"$ROOT/scripts/check-pins.sh" >/dev/null || "$ROOT/scripts/check-pins.sh"
-for tool in docker kind kubectl curl git; do need "$tool"; done
-docker info >/dev/null 2>&1 || die "Docker is not running: start Docker Desktop (or the Docker service) first"
-mem=$(docker info --format '{{.MemTotal}}')
-note "Docker has $((mem / 1024 / 1024)) MiB of memory (the labs need Docker set to 8 GB; that shows as about 7,600 MiB)"
-if [ "$mem" -lt $((7 * 1024 * 1024 * 1024)) ]; then
-  warn "Docker has less than 7 GiB: pipeline steps will wait in Pending. Give Docker 8 GB (Settings, Resources)."
-fi
-kind_v=$(kind version | awk '{print $2}')
-[ "$kind_v" = "$KIND_VERSION" ] || warn "kind is $kind_v; the labs were tested with $KIND_VERSION"
+if [ "$TARGET" = "k3s" ]; then
+  # Chapter 25: a Linux server where k3s and PostgreSQL (from apt) are already installed: see "On a server: k3s" in
+  # the README. No kind and no Docker, so steps 1 and 2 check what is there and connect the two.
+  say "Checking the server (TARGET=k3s)"
+  "$ROOT/scripts/check-pins.sh" >/dev/null || "$ROOT/scripts/check-pins.sh"
+  for tool in kubectl psql curl git; do need "$tool"; done
+  mem=$(awk '/^MemTotal:/ {print int($2 / 1024)}' /proc/meminfo)
+  note "the server has $mem MiB of memory (the labs need about 8 GB for Kubernetes and its pods)"
+  [ "$mem" -ge 7600 ] || warn "less than 8 GB: pipeline steps will wait in Pending"
 
-# --- 1. The kind cluster ----------------------------------------------------------------------------------------
-say "1/8 The kind cluster $CLUSTER_NAME"
-if cluster_exists; then
-  note "already there: kept as it is"
-  if [ "$ACCESS" = "nodeport" ] && ! docker port "$NODE" 30080/tcp >/dev/null 2>&1; then
-    warn "ACCESS=nodeport, but this cluster was made without port mappings. Use port-forward, or run"
-    warn "scripts/down.sh and then ACCESS=nodeport scripts/up.sh (your data stays in PostgreSQL)."
-  fi
-else
-  config="kind/cluster.yaml"
-  if [ "$ACCESS" = "nodeport" ]; then
-    mkdir -p "$RUN_DIR"
-    config="$RUN_DIR/kind-cluster.yaml"
-    sed -e "s|\${KIND_NODE_IMAGE}|$KIND_NODE_IMAGE|" -e "s|\${KFP_UI_PORT}|$KFP_UI_PORT|" \
-        -e "s|\${REGISTRY_PORT}|$REGISTRY_PORT|" -e "s|\${MODEL_PORT}|$MODEL_PORT|" \
-        kind/cluster-nodeports.yaml.tmpl > "$config"
-    note "with ports $KFP_UI_PORT (KFP UI), $REGISTRY_PORT (registry) and $MODEL_PORT (model) on 127.0.0.1"
-  fi
-  kind create cluster --name "$CLUSTER_NAME" --config "$config" --image "$KIND_NODE_IMAGE" --wait 180s
-  internal_kubeconfig
-fi
-# kind made the Docker network "kind"; the database joins it next, so pods reach it as gift-postgres:5432.
+  say "1/8 The k3s cluster (kubeconfig $K3S_KUBECONFIG)"
+  cluster_exists || die "k3s does not answer with $K3S_KUBECONFIG: install k3s first, and copy its kubeconfig there"
+  kc get nodes -o wide | sed 's/^/    /'
+  kc get storageclass | sed 's/^/    /'   # k3s ships local-path as the default class; KFP's volumes use it
 
-# --- 2. PostgreSQL ----------------------------------------------------------------------------------------------
-say "2/8 PostgreSQL (Docker Compose, container gift-postgres)"
-docker compose up -d --wait postgres
-if docker exec gift-postgres psql -U gift -d gift -tAc "select 1 from pg_database where datname = 'model_registry'" \
-   | grep -q 1; then
-  note "database model_registry: already there"
+  say "2/8 PostgreSQL on the server ($GIFT_PG_HOST:$GIFT_PG_PORT, outside Kubernetes)"
+  pg() { PGPASSWORD="$GIFT_PG_PASSWORD" psql -h "$GIFT_PG_HOST" -p "$GIFT_PG_PORT" -U gift -d gift -tAX "$@"; }
+  pg -c "select version()" | sed 's/^/    /' || die "cannot log in to PostgreSQL as gift: see the README, On a server"
+  if pg -c "select 1 from pg_database where datname = 'model_registry'" | grep -q 1; then
+    note "database model_registry: already there"
+  else
+    pg -c "create database model_registry"
+    note "database model_registry: created (the Model Registry keeps its records in it)"
+  fi
+  # Pods find the database as gift-postgres:5432, the same name as on the laptop, so no pipeline, step or
+  # registry setting changes: a Service with no selector, and an EndpointSlice that points it at the server.
+  node_ip=${GIFT_PG_NODE_IP:-$(kc get nodes -o jsonpath='{.items[0].status.addresses[?(@.type=="InternalIP")].address}')}
+  printf 'apiVersion: v1\nkind: Namespace\nmetadata: {name: kubeflow}\n' | apply
+  cat <<YAML | apply
+apiVersion: v1
+kind: Service
+metadata: {name: gift-postgres, namespace: kubeflow}
+spec:
+  ports: [{name: postgres, port: 5432, targetPort: $GIFT_PG_PORT}]
+---
+apiVersion: discovery.k8s.io/v1
+kind: EndpointSlice
+metadata:
+  name: gift-postgres-1
+  namespace: kubeflow
+  labels: {kubernetes.io/service-name: gift-postgres}
+addressType: IPv4
+ports: [{name: postgres, port: $GIFT_PG_PORT, protocol: TCP}]
+endpoints: [{addresses: ["$node_ip"]}]
+YAML
+  note "pods reach it as gift-postgres:5432 (kubeflow), which points at $node_ip:$GIFT_PG_PORT"
 else
-  docker exec gift-postgres createdb -U gift model_registry
-  note "database model_registry: created (the Model Registry keeps its records in it)"
+  say "Checking your laptop"
+  "$ROOT/scripts/check-pins.sh" >/dev/null || "$ROOT/scripts/check-pins.sh"
+  for tool in docker kind kubectl curl git; do need "$tool"; done
+  docker info >/dev/null 2>&1 || die "Docker is not running: start Docker Desktop (or the Docker service) first"
+  mem=$(docker info --format '{{.MemTotal}}')
+  note "Docker has $((mem / 1024 / 1024)) MiB of memory (the labs need Docker set to 8 GB; that shows as about 7,600 MiB)"
+  if [ "$mem" -lt $((7 * 1024 * 1024 * 1024)) ]; then
+    warn "Docker has less than 7 GiB: pipeline steps will wait in Pending. Give Docker 8 GB (Settings, Resources)."
+  fi
+  kind_v=$(kind version | awk '{print $2}')
+  [ "$kind_v" = "$KIND_VERSION" ] || warn "kind is $kind_v; the labs were tested with $KIND_VERSION"
+
+  # --- 1. The kind cluster ----------------------------------------------------------------------------------------
+  say "1/8 The kind cluster $CLUSTER_NAME"
+  if cluster_exists; then
+    note "already there: kept as it is"
+    if [ "$ACCESS" = "nodeport" ] && ! docker port "$NODE" 30080/tcp >/dev/null 2>&1; then
+      warn "ACCESS=nodeport, but this cluster was made without port mappings. Use port-forward, or run"
+      warn "scripts/down.sh and then ACCESS=nodeport scripts/up.sh (your data stays in PostgreSQL)."
+    fi
+  else
+    config="kind/cluster.yaml"
+    if [ "$ACCESS" = "nodeport" ]; then
+      mkdir -p "$RUN_DIR"
+      config="$RUN_DIR/kind-cluster.yaml"
+      sed -e "s|\${KIND_NODE_IMAGE}|$KIND_NODE_IMAGE|" -e "s|\${KFP_UI_PORT}|$KFP_UI_PORT|" \
+          -e "s|\${REGISTRY_PORT}|$REGISTRY_PORT|" -e "s|\${MODEL_PORT}|$MODEL_PORT|" \
+          kind/cluster-nodeports.yaml.tmpl > "$config"
+      note "with ports $KFP_UI_PORT (KFP UI), $REGISTRY_PORT (registry) and $MODEL_PORT (model) on 127.0.0.1"
+    fi
+    kind create cluster --name "$CLUSTER_NAME" --config "$config" --image "$KIND_NODE_IMAGE" --wait 180s
+    internal_kubeconfig
+  fi
+  # kind made the Docker network "kind"; the database joins it next, so pods reach it as gift-postgres:5432.
+
+  # --- 2. PostgreSQL ----------------------------------------------------------------------------------------------
+  say "2/8 PostgreSQL (Docker Compose, container gift-postgres)"
+  docker compose up -d --wait postgres
+  if docker exec gift-postgres psql -U gift -d gift -tAc "select 1 from pg_database where datname = 'model_registry'" \
+     | grep -q 1; then
+    note "database model_registry: already there"
+  else
+    docker exec gift-postgres createdb -U gift model_registry
+    note "database model_registry: created (the Model Registry keeps its records in it)"
+  fi
 fi
 
 # --- 3. Kubeflow Pipelines --------------------------------------------------------------------------------------
@@ -186,6 +236,20 @@ apply_kustomize "k8s/access"
 
 # --- How to reach it --------------------------------------------------------------------------------------------
 say "Done. The stack is up."
+if [ "$TARGET" = "k3s" ]; then
+  # On the server the NodePorts are on the server itself: no port-forward. From your laptop, an SSH tunnel
+  # (ssh -L 8080:127.0.0.1:30080 ...) or, for a team, an ingress with TLS and a login (README, On a server: k3s).
+  cat <<EOF
+
+  PostgreSQL         $GIFT_PG_HOST:$GIFT_PG_PORT on the server, database gift, user gift (from pods: gift-postgres:5432)
+  KFP UI             http://127.0.0.1:30080 on the server
+  Model Registry     http://127.0.0.1:30081/api/model_registry/v1alpha3/registered_models
+  Served model       http://127.0.0.1:30082/v1/models/gift-lapse-risk   (after make serve)
+
+  Next: make data TARGET=k3s, then make train TARGET=k3s (see the README, On a server: k3s).
+EOF
+  exit 0
+fi
 cat <<EOF
 
   PostgreSQL         localhost:55432, database gift, user gift (from pods and the toolbox: gift-postgres:5432)

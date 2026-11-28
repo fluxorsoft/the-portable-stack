@@ -1,0 +1,40 @@
+# Teardown, 28 November 2026, from the tools container (gcloud with application-default credentials). The owner of
+# the one project-wide SSH key, which was there before this test, is left out.
+teardown started 2026-11-28T03:39:51Z
+Deleted [https://www.googleapis.com/compute/v1/projects/pw-ebook/zones/europe-west2-a/instances/onprem-server].
+
+Deleted [https://www.googleapis.com/compute/v1/projects/pw-ebook/global/firewalls/onprem-lab-allow-iap-ssh].
+Deleted [https://www.googleapis.com/compute/v1/projects/pw-ebook/regions/europe-west2/subnetworks/onprem-lab-subnet].
+Deleted [https://www.googleapis.com/compute/v1/projects/pw-ebook/global/networks/onprem-lab-vpc].
+teardown finished 2026-11-28T03:41:36Z
+
+=== proof from the Compute Engine API, project pw-ebook
+$ gcloud compute instances list --filter=labels.purpose=book4-ch25
+WARNING: The following filter keys were not present in any resource : labels.purpose
+Listed 0 items.
+$ gcloud compute disks list --filter=labels.purpose=book4-ch25
+WARNING: The following filter keys were not present in any resource : labels.purpose
+Listed 0 items.
+$ gcloud compute instances list
+Listed 0 items.
+$ gcloud compute disks list
+Listed 0 items.
+$ gcloud compute firewall-rules list
+
+To show all fields of the firewall, please show in JSON format: --format=json
+To show all fields in table format, please see the examples in --help.
+
+$ gcloud compute networks subnets list
+Listed 0 items.
+$ gcloud compute networks list
+Listed 0 items.
+$ gcloud compute addresses list
+Listed 0 items.
+$ gcloud compute routers list
+Listed 0 items.
+$ project metadata ssh-keys (owners only)
+ssh-keys: one key, the project's own, as before the test. (gcloud compute ssh first added the lab's key to the project's metadata at 02:04; at 02:05 it was moved to the instance, with block-project-ssh-keys, and the project's metadata put back to its one key. The instance is gone, and its key with it.)
+$ gcloud asset search-all-resources --scope=projects/pw-ebook --query="labels.purpose:book4-ch25"
+    consumer: projects/764086051850
+    service: cloudasset.googleapis.com
+  reason: SERVICE_DISABLED

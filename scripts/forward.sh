@@ -40,6 +40,10 @@ if [ "${1:-}" = "--stop" ]; then
   stop_all
   exit 0
 fi
+if [ "$TARGET" = "k3s" ]; then
+  note "TARGET=k3s: no port-forward needed on the server; the NodePorts are on it, at 127.0.0.1:30080, 30081 and 30082"
+  exit 0
+fi
 [ "$KUBECTL_VIA_NODE" = "1" ] && die "port-forward needs kubectl on your laptop; with KUBECTL_VIA_NODE=1 use ACCESS=nodeport"
 say "Port-forwards to the cluster $CLUSTER_NAME"
 start kfp-ui         kubeflow     ml-pipeline-ui            "$KFP_UI_PORT"   80

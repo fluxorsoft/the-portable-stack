@@ -1,6 +1,9 @@
 # Lint settings for the Python scripts: ruff check .
 target-version = "py311"
 line-length = 120
+# .run holds the KFP manifests scripts/up.sh fetches. It is git-ignored, but ruff only reads .gitignore inside a git
+# repository, and a copy made with git archive (Chapter 25) has none.
+extend-exclude = [".run"]
 
 [lint]
 select = ["E4", "E7", "E9", "F", "UP", "B"]

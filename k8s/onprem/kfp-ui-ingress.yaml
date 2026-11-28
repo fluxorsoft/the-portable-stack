@@ -1,0 +1,27 @@
+# Chapter 25: the KFP UI through Traefik, the ingress controller that k3s ships, instead of a port-forward or a
+# NodePort. Optional, and only for a server (TARGET=k3s); kind has no ingress controller.
+#
+#   kubectl apply -f k8s/onprem/kfp-ui-ingress.yaml
+#   curl -H 'Host: kfp.lab.internal' http://127.0.0.1/        (on the server; 200 is the KFP UI)
+#
+# Put kfp.lab.internal (or your own name) in your company DNS, pointing at the server. KFP standalone has no login,
+# so before anyone else can reach it, add TLS (a certificate from your company CA, or cert-manager, already installed)
+# and a login in front (an OAuth2 proxy, or Traefik middleware). Keep the Model Registry internal: no Ingress for it.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: kfp-ui
+  namespace: kubeflow
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: kfp.lab.internal
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: ml-pipeline-ui
+                port:
+                  number: 80

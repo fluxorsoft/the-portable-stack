@@ -21,8 +21,18 @@ REGISTRY_PORT ?= 8081
 MODEL_PORT    ?= 8082
 CUSTOMERS     ?= 200
 REASON        ?= reviewed the test results in the KFP UI
-KUBECTL       ?= kubectl --context kind-$(CLUSTER_NAME)
-export CLUSTER_NAME KFP_UI_PORT REGISTRY_PORT MODEL_PORT
+PYTHON        ?= python
+# TARGET=k3s: the stack on a Linux server with k3s and PostgreSQL from apt (Chapter 25; README, On a server: k3s)
+TARGET        ?= kind
+ifeq ($(TARGET),k3s)
+  KUBECTL     ?= kubectl --kubeconfig $(or $(K3S_KUBECONFIG),$(HOME)/.kube/config)
+  GIFT_PG_HOST ?= 127.0.0.1
+  GIFT_PG_PORT ?= 5432
+  export GIFT_PG_HOST GIFT_PG_PORT
+else
+  KUBECTL     ?= kubectl --context kind-$(CLUSTER_NAME)
+endif
+export CLUSTER_NAME KFP_UI_PORT REGISTRY_PORT MODEL_PORT TARGET
 
 ifeq ($(TOOLBOX),1)
   # The toolbox is on the kind Docker network: it reaches the database by name, and the cluster through the
@@ -43,6 +53,15 @@ else ifeq ($(KIND_INTERNAL),1)
   REGISTRY ?= http://$(CLUSTER_NAME)-control-plane:30081
   MODEL    ?= http://$(CLUSTER_NAME)-control-plane:30082
   SPLIT    ?= http://$(CLUSTER_NAME)-control-plane:30083
+else ifeq ($(TARGET),k3s)
+  # On the server itself: the NodePort services (k8s/access/nodeports.yaml) are on the server, so no port-forward.
+  VENV_BIN := .venv/bin
+  PY       := $(VENV_BIN)/python
+  DBT      := cd dbt && ../$(VENV_BIN)/dbt
+  KFP_HOST ?= http://127.0.0.1:30080
+  REGISTRY ?= http://127.0.0.1:30081
+  MODEL    ?= http://127.0.0.1:30082
+  SPLIT    ?= http://127.0.0.1:30083
 else
   ifeq ($(OS),Windows_NT)
     VENV_BIN := .venv/Scripts
@@ -71,13 +90,13 @@ check:  ## check that every version pin matches versions.env
 	bash scripts/check-pins.sh
 
 venv:  ## make .venv with every Python package, pinned (Python 3.11)
-	python -m venv .venv
+	$(PYTHON) -m venv .venv
 	$(VENV_BIN)/python -m pip install -r requirements.txt -c constraints.txt
 
 toolbox:  ## build the toolbox container instead of a venv (Python, dbt, psql)
 	docker compose --profile tools build toolbox
 
-up:  ## the whole stack: kind, PostgreSQL, KFP, Model Registry, cert-manager, KServe
+up:  ## the whole stack: kind, PostgreSQL, KFP, Model Registry, cert-manager, KServe (TARGET=k3s: a server)
 	bash scripts/up.sh
 
 down:  ## delete the cluster and stop PostgreSQL (the data is kept)

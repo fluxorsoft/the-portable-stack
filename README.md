@@ -32,10 +32,11 @@ make call                                        # 200 customers scored by the s
 6. [How serving reaches the model file](#how-serving-reaches-the-model-file)
 7. [Reaching the UIs: port-forward or fixed ports](#reaching-the-uis-port-forward-or-fixed-ports)
 8. [Moving to EKS, AKS, GKE or on-premises](#moving-to-eks-aks-gke-or-on-premises)
-9. [Troubleshooting](#troubleshooting)
-10. [Tear down](#tear-down)
-11. [The data layer in detail](#the-data-layer-in-detail)
-12. [What is in this repository](#what-is-in-this-repository)
+9. [On a server: k3s (Chapter 25)](#on-a-server-k3s-chapter-25)
+10. [Troubleshooting](#troubleshooting)
+11. [Tear down](#tear-down)
+12. [The data layer in detail](#the-data-layer-in-detail)
+13. [What is in this repository](#what-is-in-this-repository)
 
 ## What is in the stack, and why
 
@@ -232,9 +233,10 @@ with no cloud account.
 | 22. Retraining with a person in the loop | A paused weekly retrain, one run, the review | `make retrain-schedule`, `make train`, `make review`, [`deploy/review.py`](deploy/review.py), [`labs/ch22`](labs/ch22) |
 | 23. CI/CD | Checks on every pull request; deploying stays a person's step (`make promote`, `make serve`) | [`.github/workflows/checks.yml`](.github/workflows/checks.yml), `make gitops`, [`k8s/gitops`](k8s/gitops), [`labs/ch23`](labs/ch23) |
 | 24. Running it yourself | Lineage, backup and a restore test, upgrades, cost | `make lineage`, `make backup`, `make upgrades`, `make cost`, [`labs/ch24`](labs/ch24) |
-| 25. From laptop to any cloud | Move the stack | [Moving to EKS, AKS, GKE or on-premises](#moving-to-eks-aks-gke-or-on-premises) |
-| 26. End to end | | Added as the chapter is written |
-| 27. Where a platform helps: Pipewright | Concepts | |
+| 25. From laptop to an on-premises server | The same repository on k3s on one Linux server, PostgreSQL from apt | `make up TARGET=k3s` and the rest with `TARGET=k3s`, [On a server: k3s](#on-a-server-k3s-chapter-25), [`labs/ch25`](labs/ch25) |
+| 26. Porting to AWS, Azure, GCP or anywhere | Concepts | [Moving to EKS, AKS, GKE or on-premises](#moving-to-eks-aks-gke-or-on-premises) |
+| 27. End to end | | Added as the chapter is written |
+| 28. Where a platform helps: Pipewright | Concepts | |
 
 The measured results of these labs, and what had to be fixed to get them, are in
 [`docs/live-test-2026-11-28-labs.md`](docs/live-test-2026-11-28-labs.md).
@@ -405,8 +407,83 @@ is what your laptop stands in for:
   Manager, or Vault), synced into Kubernetes by a tool such as the External Secrets Operator. Never put a password in
   git.
 
-Chapter 25 walks through the move; Chapter 24 covers lineage, backups, upgrades and cost once it is yours
-to run, and Chapter 5 security.
+Chapter 25 runs the move for real, to one Linux server ([On a server: k3s](#on-a-server-k3s-chapter-25)); Chapter 26
+compares the clouds; Chapter 24 covers lineage, backups, upgrades and cost once it is yours to run, and Chapter 5
+security.
+
+## On a server: k3s (Chapter 25)
+
+The same repository on one Linux server instead of your laptop: [k3s](https://k3s.io) (a small, certified Kubernetes
+in one binary) and PostgreSQL 16 from the server's own packages, outside Kubernetes, as a company database would be.
+No Docker, no kind and no cloud services. Tested on Ubuntu 24.04 LTS with 8 vCPUs, 32 GB of memory and a 60 GB disk;
+16 GB is enough (the stack used under 5 GB while training). The measured run is in
+[`docs/live-test-2026-11-28-onprem.md`](docs/live-test-2026-11-28-onprem.md).
+
+**1. The server** (as an administrator, once). k3s is pinned in [`versions.env`](versions.env) (`K3S_VERSION`):
+
+```bash
+sudo apt-get update && sudo apt-get install -y postgresql-16 python3-venv make git ufw
+curl -sfL https://get.k3s.io | sudo INSTALL_K3S_VERSION=v1.37.2+k3s1 sh -
+mkdir -p ~/.kube && sudo install -o "$USER" -m 600 /etc/rancher/k3s/k3s.yaml ~/.kube/config
+```
+
+**2. The company database.** A real password (never the laptop default), the role and database, and PostgreSQL
+listening on the server's own address too, so pods can reach it. `10.42.0.0/16` is k3s's pod network:
+
+```bash
+GIFT_PG_PASSWORD=$(openssl rand -base64 24 | tr -d '/+=')
+echo "GIFT_PG_PASSWORD=$GIFT_PG_PASSWORD" > ~/.gift.env && chmod 600 ~/.gift.env
+sudo -u postgres psql -c "create role gift login createdb password '$GIFT_PG_PASSWORD'" -c "create database gift owner gift"
+NODE_IP=$(hostname -I | awk '{print $1}')
+printf "listen_addresses = 'localhost,%s'\ntimezone = 'UTC'\n" "$NODE_IP" | sudo tee /etc/postgresql/16/main/conf.d/gift.conf
+echo "host gift,model_registry gift 10.42.0.0/16 scram-sha-256" | sudo tee -a /etc/postgresql/16/main/pg_hba.conf
+sudo systemctl restart postgresql
+```
+
+**3. The server's firewall.** SSH, and k3s's pod and service networks; nothing else comes in:
+
+```bash
+sudo ufw default deny incoming && sudo ufw allow 22/tcp
+sudo ufw allow from 10.42.0.0/16 && sudo ufw allow from 10.43.0.0/16
+sudo ufw --force enable
+```
+
+**4. The repository.** Clone it, or, where the server may not reach GitHub with your credentials, copy an archive
+over SSH: on your laptop `git archive --prefix=the-portable-stack/ -o tps.tar.gz HEAD`, then
+`scp tps.tar.gz server:` and `tar -xzf tps.tar.gz` on the server.
+
+**5. The stack and the labs**, as yourself (not root), with `TARGET=k3s` on every target:
+
+```bash
+cd the-portable-stack
+set -a; . ~/.gift.env; set +a              # the password, for the scripts and the cluster's secrets
+make venv PYTHON=python3                   # Ubuntu 24.04 has Python 3.12; the pinned packages install on it
+make up TARGET=k3s                         # 4 minutes 38 seconds on the test server; 66 seconds again
+make data TARGET=k3s                       # 5 minutes 22 seconds: 433,274 customer weeks in gold, PASS=37
+make train TARGET=k3s
+make promote TARGET=k3s VERSION=v1 APPROVED_BY="Your Name"
+make serve TARGET=k3s
+make call TARGET=k3s                       # median 2.7 ms, 95th percentile 3.1 ms on the server
+```
+
+What `TARGET=k3s` changes, and nothing else:
+
+| | On your laptop (kind, the default) | On a server (`TARGET=k3s`) |
+|---|---|---|
+| Kubernetes | `make up` creates a kind cluster | k3s is already there; `make up` checks it answers, with `~/.kube/config` (`K3S_KUBECONFIG`) |
+| PostgreSQL | Docker Compose, container `gift-postgres` on the kind network | PostgreSQL 16 from apt, on the server; `make up` adds a Service `gift-postgres` (no selector) and an EndpointSlice to the server's address, so pods still use `gift-postgres:5432` and no pipeline or registry setting changes |
+| The scripts' database | `localhost:55432` | `127.0.0.1:5432` (`GIFT_PG_HOST`, `GIFT_PG_PORT`) |
+| Storage | kind's `standard` class (local-path) | k3s's `local-path` class; both are the cluster's default, so KFP's volumes need no change |
+| Reaching the UIs | port-forward, or fixed ports | the NodePorts are on the server: `http://127.0.0.1:30080`, `30081`, `30082`; from your desk, `ssh -L 8080:127.0.0.1:30080 server` |
+| Ingress | none | Traefik comes with k3s: [`k8s/onprem/kfp-ui-ingress.yaml`](k8s/onprem/kfp-ui-ingress.yaml) serves the KFP UI by host name. Add TLS and a login before anyone else uses it |
+| `make down` | deletes the cluster, stops PostgreSQL | removes KServe's objects, the stack's cluster-wide webhooks, then its four namespaces; k3s, PostgreSQL and the data stay |
+
+**Deploying from CI.** On a laptop and on this server, deploying stays a person's step (`make promote`, then
+`make serve`). If a team wants CI to run `make serve TARGET=k3s` on the server, the usual way is a self-hosted GitHub
+Actions runner inside the company network: it connects out to GitHub, so nothing on the server is opened to the
+internet. How it would work, and what to lock down first, is in
+[`docs/live-test-2026-11-28-onprem.md`](docs/live-test-2026-11-28-onprem.md#deploying-with-a-self-hosted-runner-the-concept-not-built).
+It is described there, not built.
 
 ## Troubleshooting
 
@@ -670,6 +747,7 @@ The database runs in UTC (see `compose.yaml`), so a date always means a UTC date
 | [`k8s/model-registry/`](k8s/model-registry) | The Model Registry on our PostgreSQL |
 | [`k8s/serving/`](k8s/serving) | The serving namespace, its service account, and the champion's InferenceService |
 | [`k8s/access/`](k8s/access) | NodePort services for the toolbox and fixed ports |
+| [`k8s/onprem/`](k8s/onprem) | Chapter 25: the KFP UI through k3s's Traefik ingress (a server only) |
 | [`data/`](data) | The data generator and the bronze loader |
 | [`dbt/`](dbt) | The dbt project: silver and gold |
 | [`pipelines/`](pipelines) | The KFP pipelines: training (Chapters 10 to 13, 22), scoring (17), drift (21) |

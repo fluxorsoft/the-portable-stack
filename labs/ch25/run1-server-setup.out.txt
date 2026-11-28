@@ -1,0 +1,77 @@
+# Run 1: preparing the server by hand (as root over IAP SSH), before the README steps existed. Run 2 (readme-run.out.txt)
+# repeats it with the README's commands exactly.
+
+## 01-packages
+$ sudo apt-get update && sudo apt-get install -y postgresql-16 python3-venv make git ufw
+Running kernel seems to be up-to-date.
+No services need to be restarted.
+No containers need to be restarted.
+No user sessions are running outdated binaries.
+No VM guests are running outdated hypervisor (qemu) binaries on this host.
+installed in 37 seconds
+psql (PostgreSQL) 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)
+Python 3.12.3
+GNU Make 4.3
+git version 2.43.0
+active
+
+## 02-k3s
+$ curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION=v1.37.2+k3s1 sh -
+node/onprem-server.europe-west2-a.c.pw-ebook.internal condition met
+k3s installed and the node Ready in 15 seconds
+error: no matching resources found
+--- a minute later
+deployment.apps/coredns condition met
+deployment.apps/local-path-provisioner condition met
+deployment.apps/metrics-server condition met
+NAME                                      READY   STATUS              RESTARTS   AGE
+coredns-577d995dff-bd685                  0/1     ContainerCreating   0          1s
+helm-install-gateway-api-crd-hdfnp        0/1     ContainerCreating   0          1s
+helm-install-traefik-bk88t                0/1     ContainerCreating   0          1s
+helm-install-traefik-crd-44swk            0/1     ContainerCreating   0          1s
+local-path-provisioner-56c6584955-qnd57   0/1     ContainerCreating   0          1s
+metrics-server-778c4649b4-zxm7j           0/1     ContainerCreating   0          1s
+k3s version v1.37.2+k3s1 (f6973cb8)
+go version go1.26.10
+Client Version: v1.37.2+k3s1
+Kustomize Version: v5.8.1
+Server Version: v1.37.2+k3s1
+NAME                                               STATUS   ROLES           AGE   VERSION        INTERNAL-IP   EXTERNAL-IP   OS-IMAGE             KERNEL-VERSION           CONTAINER-RUNTIME
+onprem-server.europe-west2-a.c.pw-ebook.internal   Ready    control-plane   7s    v1.37.2+k3s1   10.60.0.2     <none>        Ubuntu 24.04.5 LTS   7.0.0-1018-gcp (amd64)   containerd://2.3.7-k3s1
+NAME                   PROVISIONER             RECLAIMPOLICY   VOLUMEBINDINGMODE      ALLOWVOLUMEEXPANSION   AGE
+local-path (default)   rancher.io/local-path   Delete          WaitForFirstConsumer   false                  3s
+NAME             TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)                  AGE
+kube-dns         ClusterIP   10.43.0.10     <none>        53/UDP,53/TCP,9153/TCP   3s
+metrics-server   ClusterIP   10.43.157.35   <none>        443/TCP                  3s
+LISTEN 0      4096               *:6443             *:*    users:(("k3s-server",pid=4586,fd=12))                 
+
+## 03-postgres
+$ sudo -u postgres psql: role gift (LOGIN CREATEDB), database gift owned by gift
+$ listen on localhost and 10.60.0.2, UTC, and allow the pod network 10.42.0.0/16 in pg_hba.conf
+LISTEN 0      200        127.0.0.1:5432       0.0.0.0:*          
+LISTEN 0      200        10.60.0.2:5432       0.0.0.0:*          
+$ ufw: SSH, and the k3s pod and service networks; everything else inbound refused
+Firewall is active and enabled on system startup
+Status: active
+Logging: on (low)
+Default: deny (incoming), allow (outgoing), deny (routed)
+New profiles: skip
+To                         Action      From
+--                         ------      ----
+22/tcp                     ALLOW IN    Anywhere                  
+Anywhere                   ALLOW IN    10.42.0.0/16               # k3s pods
+Anywhere                   ALLOW IN    10.43.0.0/16               # k3s services
+22/tcp (v6)                ALLOW IN    Anywhere (v6)             
+database and firewall in 4 seconds
+PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit|UTC
+
+## 04-venv
+$ make venv PYTHON=python3
+venv in 78 seconds
+Python 3.12.3
+No broken requirements found.
+Core:
+  - installed: 1.12.6
+  - latest:    1.12.7 - Update available!
+  Your version of dbt-core is out of date!
+  You can find instructions for upgrading here:

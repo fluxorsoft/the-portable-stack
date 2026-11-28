@@ -1,0 +1,76 @@
+# Run 1, 28 November 2026: make up TARGET=k3s on a new k3s server (each line: UTC time). Lines that only say
+# 'created', 'configured' or 'serverside-applied' are left out (about 300 of them).
+02:14:31 $ make up TARGET=k3s
+02:14:31 bash scripts/up.sh
+02:14:31 
+02:14:31 ==> Checking the server (TARGET=k3s)
+02:14:31     the server has 32088 MiB of memory (the labs need about 8 GB for Kubernetes and its pods)
+02:14:31 
+02:14:31 ==> 1/8 The k3s cluster (kubeconfig /home/ops/.kube/config)
+02:14:31     NAME                                               STATUS   ROLES           AGE     VERSION        INTERNAL-IP   EXTERNAL-IP   OS-IMAGE             KERNEL-VERSION           CONTAINER-RUNTIME
+02:14:31     onprem-server.europe-west2-a.c.pw-ebook.internal   Ready    control-plane   2m30s   v1.37.2+k3s1   10.60.0.2     <none>        Ubuntu 24.04.5 LTS   7.0.0-1018-gcp (amd64)   containerd://2.3.7-k3s1
+02:14:31     NAME                   PROVISIONER             RECLAIMPOLICY   VOLUMEBINDINGMODE      ALLOWVOLUMEEXPANSION   AGE
+02:14:31     local-path (default)   rancher.io/local-path   Delete          WaitForFirstConsumer   false                  2m26s
+02:14:31 
+02:14:31 ==> 2/8 PostgreSQL on the server (127.0.0.1:5432, outside Kubernetes)
+02:14:32     PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit
+02:14:32 CREATE DATABASE
+02:14:32     database model_registry: created (the Model Registry keeps its records in it)
+02:14:32     pods reach it as gift-postgres:5432 (kubeflow), which points at 10.60.0.2:5432
+02:14:32 
+02:14:32 ==> 3/8 Kubeflow Pipelines 2.18.2 (standalone, with SeaweedFS as its artifact store)
+02:14:38     manifests: github.com/kubeflow/pipelines at 2.18.2, in .run/manifests/kubeflow_pipelines-2.18.2/manifests/kustomize
+02:14:38 time="2026-11-28T02:14:38Z" level=warning msg="Unable to read /etc/rancher/k3s/k3s.yaml, please start server with --write-kubeconfig-mode or --write-kubeconfig-group to modify kube config permissions"
+02:14:40 customresourcedefinition.apiextensions.k8s.io/applications.app.k8s.io condition met
+02:14:40 time="2026-11-28T02:14:40Z" level=warning msg="Unable to read /etc/rancher/k3s/k3s.yaml, please start server with --write-kubeconfig-mode or --write-kubeconfig-group to modify kube config permissions"
+02:14:42     waiting for KFP to start (10 to 15 minutes the first time, while the images download)
+02:16:51     cache-deployer-deployment                1/1
+02:16:51     cache-server                             1/1
+02:16:51     metadata-envoy-deployment                1/1
+02:16:51     metadata-grpc-deployment                 1/1
+02:16:51     metadata-writer                          1/1
+02:16:51     ml-pipeline                              1/1
+02:16:51     ml-pipeline-persistenceagent             1/1
+02:16:51     ml-pipeline-scheduledworkflow            1/1
+02:16:51     ml-pipeline-ui                           1/1
+02:16:51     ml-pipeline-viewer-crd                   1/1
+02:16:51     ml-pipeline-visualizationserver          1/1
+02:16:51     mysql                                    1/1
+02:16:51     seaweedfs                                1/1
+02:16:51     workflow-controller                      1/1
+02:16:51 
+02:16:51 ==> 4/8 The Kubeflow Model Registry v0.3.18 (records in PostgreSQL, database model_registry)
+02:16:52 time="2026-11-28T02:16:52Z" level=warning msg="Unable to read /etc/rancher/k3s/k3s.yaml, please start server with --write-kubeconfig-mode or --write-kubeconfig-group to modify kube config permissions"
+02:16:54 Waiting for deployment "model-registry-deployment" rollout to finish: 0 of 1 updated replicas are available...
+02:17:15 deployment "model-registry-deployment" successfully rolled out
+02:17:15 
+02:17:15 ==> 5/8 cert-manager v1.21.3
+02:17:21 deployment.apps/cert-manager condition met
+02:17:22 deployment.apps/cert-manager-cainjector condition met
+02:17:28 deployment.apps/cert-manager-webhook condition met
+02:17:28 
+02:17:28 ==> 6/8 KServe v0.21.0 in Standard mode (plain Kubernetes deployments: no Knative, no Istio)
+02:18:29 deployment.apps/kserve-controller-manager condition met
+02:18:31 deployment.apps/kserve-localmodel-controller-manager condition met
+02:18:31 deployment.apps/llmisvc-controller-manager condition met
+02:18:35 configmap/inferenceservice-config patched
+02:18:35 deployment.apps/kserve-controller-manager restarted
+02:18:35 Waiting for deployment "kserve-controller-manager" rollout to finish: 1 old replicas are pending termination...
+02:19:08 Waiting for deployment "kserve-controller-manager" rollout to finish: 1 old replicas are pending termination...
+02:19:08 deployment "kserve-controller-manager" successfully rolled out
+02:19:08     inferenceservice-config: set to Standard mode, no ingress
+02:19:08 
+02:19:08 ==> 7/8 The serving namespace gift-serving, and the keys to KFP's artifact store
+02:19:09 
+02:19:09 ==> 8/8 NodePort services (30080, 30081, 30082), for the toolbox and for ACCESS=nodeport
+02:19:09 time="2026-11-28T02:19:09Z" level=warning msg="Unable to read /etc/rancher/k3s/k3s.yaml, please start server with --write-kubeconfig-mode or --write-kubeconfig-group to modify kube config permissions"
+02:19:09 
+02:19:09 ==> Done. The stack is up.
+02:19:09 
+02:19:09   PostgreSQL         127.0.0.1:5432 on the server, database gift, user gift (from pods: gift-postgres:5432)
+02:19:09   KFP UI             http://127.0.0.1:30080 on the server
+02:19:09   Model Registry     http://127.0.0.1:30081/api/model_registry/v1alpha3/registered_models
+02:19:09   Served model       http://127.0.0.1:30082/v1/models/gift-lapse-risk   (after make serve)
+02:19:09 
+02:19:09   Next: make data TARGET=k3s, then make train TARGET=k3s (see the README, On a server: k3s).
+02:19:09 exit 0 after 278 seconds

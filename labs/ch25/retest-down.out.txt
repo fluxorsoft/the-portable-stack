@@ -1,0 +1,174 @@
+# Retest after the fixes (scripts/down.sh, ruff.toml), on the run 2 server. make up on a cleaned cluster with the
+# images cached; a third training run; the InferenceService's conditions watched for 3 minutes; make lint; then
+# make down. The first make down here is the second version of the fix, which KServe's webhook refused; the next
+# two are the final version.
+
+==> Checking the server (TARGET=k3s)
+==> 1/8 The k3s cluster (kubeconfig /home/reader/.kube/config)
+==> 2/8 PostgreSQL on the server (127.0.0.1:5432, outside Kubernetes)
+==> 3/8 Kubeflow Pipelines 2.18.2 (standalone, with SeaweedFS as its artifact store)
+==> 4/8 The Kubeflow Model Registry v0.3.18 (records in PostgreSQL, database model_registry)
+==> 5/8 cert-manager v1.21.3
+==> 6/8 KServe v0.21.0 in Standard mode (plain Kubernetes deployments: no Knative, no Istio)
+==> 7/8 The serving namespace gift-serving, and the keys to KFP's artifact store
+==> 8/8 NodePort services (30080, 30081, 30082), for the toolbox and for ACCESS=nodeport
+==> Done. The stack is up.
+exit 0 after 148 seconds
+exit 0 after 148 seconds
+$ make -s train TARGET=k3s
+/home/reader/the-portable-stack/.venv/lib/python3.12/site-packages/kfp/client/client.py:161: FutureWarning: This client only works with Kubeflow Pipeline v2.0.0-beta.2 and later versions.
+  warnings.warn(
+compiled training_pipeline.yaml
+Experiment details: http://127.0.0.1:30080/#/experiments/details/ed2b8f0a-4431-4908-9e6a-c133c7f53dc7
+Run details: http://127.0.0.1:30080/#/runs/details/61649847-3d90-45d3-8959-b52b1e7436a5
+run 61649847-3d90-45d3-8959-b52b1e7436a5
+state: SUCCEEDED
+exit 0 after 505 seconds
+$ make -s promote TARGET=k3s VERSION=v2 APPROVED_BY=<the author>
+  mr = ModelRegistry(server_address=host, port=int(port), author=a.approved_by, is_secure=False)
+candidate gift-lapse-risk v2: test AUC 0.9099
+champion: v1, test AUC 0.9115
+registry: v2 is champion, v1 retired
+approval recorded in ml.model_approvals
+exit 0 after 2 seconds
+$ make -s serve TARGET=k3s
+inferenceservice.serving.kserve.io/gift-lapse-risk created
+No resources found
+inferenceservice.serving.kserve.io/gift-lapse-risk condition met
+exit 0 after 17 seconds
+the InferenceService's conditions every 10 seconds for 3 minutes, with 50 calls each time
+03:29:21 IngressReady=True PredictorReady=True Ready=True Stopped=False | latency median 3.6 ms, 95th percentile 4.3 ms
+03:29:34 IngressReady=True PredictorReady=True Ready=True Stopped=False | latency median 3.1 ms, 95th percentile 3.6 ms
+03:29:46 IngressReady=True PredictorReady=True Ready=True Stopped=False | latency median 3.6 ms, 95th percentile 4.4 ms
+03:29:59 IngressReady=True PredictorReady=True Ready=True Stopped=False | latency median 3.0 ms, 95th percentile 3.5 ms
+03:30:11 IngressReady=True PredictorReady=True Ready=True Stopped=False | latency median 3.5 ms, 95th percentile 4.2 ms
+03:30:24 IngressReady=True PredictorReady=True Ready=True Stopped=False | latency median 3.5 ms, 95th percentile 3.9 ms
+03:30:36 IngressReady=True PredictorReady=True Ready=True Stopped=False | latency median 3.5 ms, 95th percentile 4.9 ms
+03:30:49 IngressReady=True PredictorReady=True Ready=True Stopped=False | latency median 3.5 ms, 95th percentile 4.0 ms
+03:31:01 IngressReady=True PredictorReady=True Ready=True Stopped=False | latency median 3.1 ms, 95th percentile 3.5 ms
+03:31:14 IngressReady=True PredictorReady=True Ready=True Stopped=False | latency median 3.0 ms, 95th percentile 3.5 ms
+03:31:26 IngressReady=True PredictorReady=True Ready=True Stopped=False | latency median 3.4 ms, 95th percentile 3.9 ms
+03:31:39 IngressReady=True PredictorReady=True Ready=True Stopped=False | latency median 3.0 ms, 95th percentile 3.7 ms
+03:31:51 IngressReady=True PredictorReady=True Ready=True Stopped=False | latency median 3.1 ms, 95th percentile 3.9 ms
+03:32:04 IngressReady=True PredictorReady=True Ready=True Stopped=False | latency median 3.3 ms, 95th percentile 3.8 ms
+03:32:17 IngressReady=True PredictorReady=True Ready=True Stopped=False | latency median 3.3 ms, 95th percentile 3.8 ms
+03:32:29 IngressReady=True PredictorReady=True Ready=True Stopped=False | latency median 3.5 ms, 95th percentile 4.1 ms
+03:32:42 IngressReady=True PredictorReady=True Ready=True Stopped=False | latency median 3.3 ms, 95th percentile 3.9 ms
+03:32:54 IngressReady=True PredictorReady=True Ready=True Stopped=False | latency median 3.1 ms, 95th percentile 3.6 ms
+IngressReady True  
+PredictorReady True NewReplicaSetAvailable ReplicaSet "gift-lapse-risk-predictor-764cc9b6d7" has successfully progressed.
+Ready True  
+Stopped False  
+$ make lint TARGET=k3s
+All checks passed!
+$ make down TARGET=k3s
+
+==> The stack on k3s (namespaces gift-serving, kserve, cert-manager, kubeflow)
+inferenceservice.serving.kserve.io "gift-lapse-risk" deleted from gift-serving namespace
+Error from server (Forbidden): admission webhook "llminferenceserviceconfig.kserve-webhook-server.v1alpha2.validator" denied the request: well-known config kserve/kserve-config-llm-decode-template cannot be deleted
+Error from server (Forbidden): admission webhook "llminferenceserviceconfig.kserve-webhook-server.v1alpha2.validator" denied the request: well-known config kserve/kserve-config-llm-decode-worker-data-parallel cannot be deleted
+Error from server (Forbidden): admission webhook "llminferenceserviceconfig.kserve-webhook-server.v1alpha2.validator" denied the request: well-known config kserve/kserve-config-llm-prefill-template cannot be deleted
+Error from server (Forbidden): admission webhook "llminferenceserviceconfig.kserve-webhook-server.v1alpha2.validator" denied the request: well-known config kserve/kserve-config-llm-prefill-worker-data-parallel cannot be deleted
+Error from server (Forbidden): admission webhook "llminferenceserviceconfig.kserve-webhook-server.v1alpha2.validator" denied the request: well-known config kserve/kserve-config-llm-router-route cannot be deleted
+Error from server (Forbidden): admission webhook "llminferenceserviceconfig.kserve-webhook-server.v1alpha2.validator" denied the request: well-known config kserve/kserve-config-llm-scheduler cannot be deleted
+Error from server (Forbidden): admission webhook "llminferenceserviceconfig.kserve-webhook-server.v1alpha2.validator" denied the request: well-known config kserve/kserve-config-llm-scheduler-eppconfig-default cannot be deleted
+Error from server (Forbidden): admission webhook "llminferenceserviceconfig.kserve-webhook-server.v1alpha2.validator" denied the request: well-known config kserve/kserve-config-llm-scheduler-eppconfig-default-pd cannot be deleted
+Error from server (Forbidden): admission webhook "llminferenceserviceconfig.kserve-webhook-server.v1alpha2.validator" denied the request: well-known config kserve/kserve-config-llm-template cannot be deleted
+Error from server (Forbidden): admission webhook "llminferenceserviceconfig.kserve-webhook-server.v1alpha2.validator" denied the request: well-known config kserve/kserve-config-llm-tokenizer cannot be deleted
+Error from server (Forbidden): admission webhook "llminferenceserviceconfig.kserve-webhook-server.v1alpha2.validator" denied the request: well-known config kserve/kserve-config-llm-tracing cannot be deleted
+Error from server (Forbidden): admission webhook "llminferenceserviceconfig.kserve-webhook-server.v1alpha2.validator" denied the request: well-known config kserve/kserve-config-llm-worker-data-parallel cannot be deleted
+make: *** [Makefile:103: down] Error 1
+exit 2 after 0 seconds
+NAME              STATUS   AGE
+cert-manager      Active   14m
+default           Active   42m
+gift-serving      Active   12m
+kserve            Active   13m
+kube-node-lease   Active   42m
+kube-public       Active   42m
+kube-system       Active   42m
+kubeflow          Active   14m
+webhook configurations left: 13
+rows in gold.lapse_entities after make down: 433274
+approvals kept: v1|Your Name v2|<the author> 
+k3s: active, postgresql: active
+
+## The final scripts/down.sh, on the same server (the InferenceService was already gone)
+before: 12 LLM configs, 13 webhook configurations
+$ make down TARGET=k3s
+
+==> The stack on k3s (namespaces gift-serving, kserve, cert-manager, kubeflow)
+No resources found
+validatingwebhookconfiguration.admissionregistration.k8s.io "cert-manager-webhook" deleted
+validatingwebhookconfiguration.admissionregistration.k8s.io "clusterservingruntime.serving.kserve.io" deleted
+validatingwebhookconfiguration.admissionregistration.k8s.io "inferencegraph.serving.kserve.io" deleted
+validatingwebhookconfiguration.admissionregistration.k8s.io "inferenceservice.serving.kserve.io" deleted
+validatingwebhookconfiguration.admissionregistration.k8s.io "llminferenceservice.serving.kserve.io" deleted
+validatingwebhookconfiguration.admissionregistration.k8s.io "llminferenceserviceconfig.serving.kserve.io" deleted
+validatingwebhookconfiguration.admissionregistration.k8s.io "localmodelcache.serving.kserve.io" deleted
+validatingwebhookconfiguration.admissionregistration.k8s.io "servingruntime.serving.kserve.io" deleted
+validatingwebhookconfiguration.admissionregistration.k8s.io "trainedmodel.serving.kserve.io" deleted
+mutatingwebhookconfiguration.admissionregistration.k8s.io "cache-webhook-kubeflow" deleted
+mutatingwebhookconfiguration.admissionregistration.k8s.io "cert-manager-webhook" deleted
+mutatingwebhookconfiguration.admissionregistration.k8s.io "inferenceservice.serving.kserve.io" deleted
+mutatingwebhookconfiguration.admissionregistration.k8s.io "llminferenceservice.serving.kserve.io" deleted
+llminferenceserviceconfig.serving.kserve.io "kserve-config-llm-decode-template" deleted from kserve namespace
+llminferenceserviceconfig.serving.kserve.io "kserve-config-llm-decode-worker-data-parallel" deleted from kserve namespace
+llminferenceserviceconfig.serving.kserve.io "kserve-config-llm-prefill-template" deleted from kserve namespace
+llminferenceserviceconfig.serving.kserve.io "kserve-config-llm-prefill-worker-data-parallel" deleted from kserve namespace
+llminferenceserviceconfig.serving.kserve.io "kserve-config-llm-router-route" deleted from kserve namespace
+llminferenceserviceconfig.serving.kserve.io "kserve-config-llm-scheduler" deleted from kserve namespace
+llminferenceserviceconfig.serving.kserve.io "kserve-config-llm-scheduler-eppconfig-default" deleted from kserve namespace
+llminferenceserviceconfig.serving.kserve.io "kserve-config-llm-scheduler-eppconfig-default-pd" deleted from kserve namespace
+llminferenceserviceconfig.serving.kserve.io "kserve-config-llm-template" deleted from kserve namespace
+llminferenceserviceconfig.serving.kserve.io "kserve-config-llm-tokenizer" deleted from kserve namespace
+llminferenceserviceconfig.serving.kserve.io "kserve-config-llm-tracing" deleted from kserve namespace
+llminferenceserviceconfig.serving.kserve.io "kserve-config-llm-worker-data-parallel" deleted from kserve namespace
+namespace "gift-serving" deleted
+namespace "kserve" deleted
+namespace "cert-manager" deleted
+namespace "kubeflow" deleted
+    k3s and PostgreSQL are left as they are, and so are the stack's CRDs and cluster roles (make up reuses them)
+exit 0 after 60 seconds
+$ kubectl get ns
+NAME              STATUS   AGE
+default           Active   44m
+kube-node-lease   Active   44m
+kube-public       Active   44m
+kube-system       Active   44m
+webhook configurations left: 0
+rows in gold.lapse_entities after make down: 433274
+approvals kept: 2
+registry tables kept: 16
+k3s: active, postgresql: active
+$ make down TARGET=k3s   (again, on nothing)
+
+==> The stack on k3s (namespaces gift-serving, kserve, cert-manager, kubeflow)
+No resources found
+No resources found
+    k3s and PostgreSQL are left as they are, and so are the stack's CRDs and cluster roles (make up reuses them)
+exit 0 after 4 seconds
+
+## The final scripts/down.sh on a whole stack: make up, an InferenceService applied, make down
+make up TARGET=k3s: exit 0 after 164 seconds
+inferenceservice.serving.kserve.io/gift-lapse-risk created
+InferenceService finalizers: ["inferenceservice.finalizers"]
+LLM configs: 12, webhook configurations: 13
+$ make down TARGET=k3s
+
+==> The stack on k3s (namespaces gift-serving, kserve, cert-manager, kubeflow)
+inferenceservice.serving.kserve.io "gift-lapse-risk" deleted from gift-serving namespace
+namespace "gift-serving" deleted
+namespace "kserve" deleted
+namespace "cert-manager" deleted
+namespace "kubeflow" deleted
+    k3s and PostgreSQL are left as they are, and so are the stack's CRDs and cluster roles (make up reuses them)
+exit 0 after 55 seconds
+$ kubectl get ns
+NAME              STATUS   AGE
+default           Active   49m
+kube-node-lease   Active   49m
+kube-public       Active   49m
+kube-system       Active   49m
+webhook configurations left: 0
+rows in gold.lapse_entities: 433274, approvals: 2

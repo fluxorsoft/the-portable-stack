@@ -1,0 +1,78 @@
+# Run 1, 28 November 2026, on the k3s server (each line: UTC time). make train, the steps' key lines, make promote,
+# make serve, make call three times, then make up again and a second make train.
+02:25:32 $ make train TARGET=k3s
+02:25:32 .venv/bin/python pipelines/training_pipeline.py --run --wait --host http://127.0.0.1:30080
+02:25:34 /home/ops/the-portable-stack/.venv/lib/python3.12/site-packages/kfp/client/client.py:161: FutureWarning: This client only works with Kubeflow Pipeline v2.0.0-beta.2 and later versions.
+02:33:56 compiled training_pipeline.yaml
+02:33:56 Experiment details: http://127.0.0.1:30080/#/experiments/details/2433f668-3c66-4937-853b-1bbe5132a04e
+02:33:56 Run details: http://127.0.0.1:30080/#/runs/details/5134633d-229b-4c2c-82be-a26ade244cb3
+02:33:56 run 5134633d-229b-4c2c-82be-a26ade244cb3
+02:33:56 state: SUCCEEDED
+02:33:57 exit 0 after 505 seconds
+
+# From the steps' logs (kubectl -n kubeflow logs <step pod> -c main):
+check the data contract:   "Output": "433274 rows up to 2026-08-10, lapse rate 0.224"
+compare with the champion: GATE PASSED: AUC 0.9114, no champion yet
+register:                  registered gift-lapse-risk v1: minio://mlpipeline/v2/artifacts/gift-lapse-risk-full/5134633d-229b-4c2c-82be-a26ade244cb3/train/8323bb74-e1cb-4852-b64e-6f8d35ce5bee/model
+
+# The steps (from the Argo workflow): start, finish, seconds
+check the data contract    02:26:05  02:27:12   67 s
+extract from PostgreSQL    02:27:32  02:29:21  109 s
+train XGBoost              02:29:41  02:30:59   78 s
+evaluate on the test weeks 02:31:19  02:32:23   64 s
+compare with the champion  02:32:43  02:33:01   18 s
+register                   02:33:33  02:33:52   19 s
+
+02:34:34 $ make promote TARGET=k3s VERSION=v1 APPROVED_BY=<the author> REASON=reviewed the test results in the KFP UI, on the server
+02:34:34 .venv/bin/python deploy/promote.py --registry http://127.0.0.1:30081 --version "v1" --approved-by "<the author>" --reason "reviewed the test results in the KFP UI, on the server"
+02:34:35 /home/ops/the-portable-stack/deploy/promote.py:27: UserWarning: User access token is missing
+02:34:35 02:34:35.924 - model-registry:WARNING: Server address protocol is http://, but port is not 80 or ending with 80. You may want to verify the configuration is correct.
+02:34:36 candidate gift-lapse-risk v1: test AUC 0.9114
+02:34:36 champion: none yet
+02:34:36 registry: v1 is champion
+02:34:36 approval recorded in ml.model_approvals
+02:34:36 exit 0 after 2 seconds
+
+02:34:36 $ make serve TARGET=k3s
+02:34:36 .venv/bin/python deploy/serve.py --registry http://127.0.0.1:30081 | kubectl --kubeconfig /home/ops/.kube/config apply -f -
+02:34:38 inferenceservice.serving.kserve.io/gift-lapse-risk created
+02:34:38 kubectl --kubeconfig /home/ops/.kube/config -n gift-serving delete inferenceservice,deployment,service,configmap -l gift/part=canary --ignore-not-found
+02:34:38 No resources found
+02:34:38 kubectl --kubeconfig /home/ops/.kube/config -n gift-serving wait inferenceservice --all --for=condition=Ready --timeout=10m
+02:35:23 inferenceservice.serving.kserve.io/gift-lapse-risk condition met
+02:35:23 exit 0 after 47 seconds
+
+02:35:29 $ make call TARGET=k3s
+02:35:29 .venv/bin/python tools/call_model.py --customers 200 --model http://127.0.0.1:30082 --registry http://127.0.0.1:30081
+02:35:33 champion v1: 200 calls; latency median 2.7 ms, 95th percentile 3.1 ms
+02:35:33 average risk 0.284; 39 to call, 25 to email
+02:35:33 exit 0 after 4 seconds
+02:35:35 $ make call TARGET=k3s
+02:35:35 champion v1: 200 calls; latency median 2.6 ms, 95th percentile 3.2 ms
+02:35:35 average risk 0.284; 39 to call, 25 to email
+02:35:36 exit 0 after 3 seconds
+02:35:36 $ make call TARGET=k3s CUSTOMERS=1000
+02:35:41 champion v1: 1000 calls; latency median 2.8 ms, 95th percentile 3.5 ms
+02:35:41 average risk 0.285; 211 to call, 104 to email
+02:35:41 exit 0 after 5 seconds
+
+02:36:20 $ make up TARGET=k3s          (again, on the running stack, with the KUBECONFIG fix in scripts/lib.sh)
+02:36:20 ==> Checking the server (TARGET=k3s)
+02:36:20 ==> 1/8 The k3s cluster (kubeconfig /home/ops/.kube/config)
+02:36:20 ==> 2/8 PostgreSQL on the server (127.0.0.1:5432, outside Kubernetes)
+02:36:21 ==> 3/8 Kubeflow Pipelines 2.18.2 (standalone, with SeaweedFS as its artifact store)
+02:36:31 ==> 4/8 The Kubeflow Model Registry v0.3.18 (records in PostgreSQL, database model_registry)
+02:36:35 ==> 5/8 cert-manager v1.21.3
+02:36:37 ==> 6/8 KServe v0.21.0 in Standard mode (plain Kubernetes deployments: no Knative, no Istio)
+02:37:25 ==> 7/8 The serving namespace gift-serving, and the keys to KFP's artifact store
+02:37:26 ==> 8/8 NodePort services (30080, 30081, 30082), for the toolbox and for ACCESS=nodeport
+02:37:26 ==> Done. The stack is up.
+02:37:26 exit 0 after 66 seconds
+(no warnings: the "Unable to read /etc/rancher/k3s/k3s.yaml" lines of the first make up are gone)
+
+02:37:55 $ make train TARGET=k3s          (a second run, every image already on the server)
+02:46:09 Run details: http://127.0.0.1:30080/#/runs/details/81d0b2c0-b17d-4c69-b5ff-a2af8dba6682
+02:46:09 run 81d0b2c0-b17d-4c69-b5ff-a2af8dba6682
+02:46:09 state: SUCCEEDED
+02:46:09 exit 0 after 494 seconds
+(registered as v2, candidate, test AUC 0.9093: the gate passed, 0.0021 below v1, inside the margin of 0.005)

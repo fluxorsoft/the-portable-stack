@@ -1,0 +1,44 @@
+# Run 1: make data TARGET=k3s (colour codes removed; each dbt test's START/PASS lines left out)
+02:19:51 $ make data TARGET=k3s
+02:19:51 .venv/bin/python data/generate.py
+02:23:19   2000 customers, 46,566 order records, 334,629 events
+02:23:19   4000 customers, 90,906 order records, 655,922 events
+02:23:19   6000 customers, 135,724 order records, 985,243 events
+02:23:19   8000 customers, 180,366 order records, 1,308,470 events
+02:23:19   10000 customers, 225,532 order records, 1,636,970 events
+02:23:19 cdc_customers: 29,368 rows -> /home/ops/the-portable-stack/data/out/cdc_customers.parquet
+02:23:19 events_web: 1,636,970 rows -> /home/ops/the-portable-stack/data/out/events_web.parquet
+02:23:19 kafka_orders: 225,532 rows -> /home/ops/the-portable-stack/data/out/kafka_orders.parquet
+02:23:19 api_support_tickets: 61,224 rows -> /home/ops/the-portable-stack/data/out/api_support_tickets.parquet
+02:23:19 .venv/bin/python data/load_bronze.py
+02:23:46 bronze.cdc_customers: 29,368 rows in 1.1s
+02:23:46 bronze.events_web: 1,636,970 rows in 18.5s
+02:23:46 bronze.kafka_orders: 225,532 rows in 5.3s
+02:23:46 bronze.api_support_tickets: 61,224 rows in 0.7s
+02:23:46 cd dbt && ../.venv/bin/dbt build --profiles-dir .
+02:23:49 02:23:49  Running with dbt=1.12.6
+02:23:50 02:23:50  Registered adapter: postgres=1.11.0
+02:23:50 02:23:50  Unable to do partial parsing because saved manifest not found. Starting full parse.
+02:23:53 02:23:53  Found 12 models, 25 data tests, 4 sources, 480 macros
+02:23:53 02:23:53  
+02:23:53 02:23:53  Concurrency: 4 threads (target='dev')
+02:23:53 02:23:53  
+02:23:54 02:23:54  3 of 37 OK created sql table model silver.support_tickets ...................... [SELECT 20475 in 0.55s]
+02:23:54 02:23:54  1 of 37 OK created sql incremental model silver.customer_changes ............... [SELECT 29076 in 0.70s]
+02:23:55 02:23:55  11 of 37 OK created sql table model silver.customers_history ................... [SELECT 29076 in 0.36s]
+02:23:59 02:23:59  2 of 37 OK created sql incremental model silver.orders ......................... [SELECT 224407 in 5.86s]
+02:24:00 02:24:00  18 of 37 OK created sql view model gold.feature_dates .......................... [CREATE VIEW in 0.16s]
+02:24:04 02:24:04  20 of 37 OK created sql incremental model gold.customer_profile_features ....... [SELECT 607078 in 3.70s]
+02:24:06 02:24:06  19 of 37 OK created sql table model silver.order_lines ......................... [SELECT 640089 in 5.68s]
+02:24:13 02:24:13  25 of 37 OK created sql incremental model gold.support_features ................ [SELECT 607078 in 8.38s]
+02:24:15 02:24:15  24 of 37 OK created sql incremental model gold.lapse_entities .................. [SELECT 433274 in 9.51s]
+02:24:17 02:24:17  4 of 37 OK created sql incremental model silver.web_events ..................... [SELECT 1628889 in 23.25s]
+02:25:07 02:25:07  27 of 37 OK created sql incremental model gold.order_features .................. [SELECT 607078 in 60.24s]
+02:25:11 02:25:11  35 of 37 OK created sql incremental model gold.engagement_features ............. [SELECT 607078 in 51.44s]
+02:25:12 02:25:12  
+02:25:12 02:25:12  Finished running 8 incremental models, 3 table models, 25 data tests, 1 view model in 0 hours 1 minutes and 18.64 seconds (78.64s).
+02:25:12 02:25:12  
+02:25:12 02:25:12  Completed successfully
+02:25:12 02:25:12  
+02:25:12 02:25:12  Done. PASS=37 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=37
+02:25:13 exit 0 after 322 seconds

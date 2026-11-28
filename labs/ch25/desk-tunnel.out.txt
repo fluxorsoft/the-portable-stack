@@ -1,0 +1,6 @@
+$ ssh -N -L 9080:127.0.0.1:30080 -L 9081:127.0.0.1:30081 <you>@onprem-server   (through the IAP tunnel)
+KFP UI 200 0.030714s
+KFP UI 200 0.027998s
+KFP UI 200 0.029977s
+"name":"gift-lapse-risk"
+registry 200 0.035203s

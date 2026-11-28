@@ -7,6 +7,21 @@
 . "$(dirname "$0")/lib.sh"
 set +e   # report everything, even when a part is missing
 
+if [ "$TARGET" = "k3s" ]; then
+  say "PostgreSQL on the server"
+  systemctl is-active postgresql 2>&1 | sed 's/^/    postgresql: /'
+  say "The k3s cluster"
+  kc get nodes 2>&1 | sed 's/^/    /'
+  for ns in kubeflow cert-manager kserve; do
+    say "Deployments in $ns (READY shows ready/wanted)"
+    kc -n "$ns" get deployments 2>&1 | sed 's/^/    /'
+  done
+  say "Served models (namespace gift-serving)"
+  kc -n gift-serving get inferenceservices 2>&1 | sed 's/^/    /'
+  say "Pods that are not running"
+  kc get pods -A --field-selector=status.phase!=Running,status.phase!=Succeeded 2>&1 | sed 's/^/    /'
+  exit 0
+fi
 say "PostgreSQL"
 docker ps --filter name='^gift-postgres$' --format '    {{.Names}}  {{.Status}}  {{.Ports}}' | grep . \
   || note "gift-postgres is not running (scripts/up.sh starts it)"

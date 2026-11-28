@@ -1,0 +1,481 @@
+# Run 2: memory every 5 seconds through the whole run (MiB). 'used' is free's figure; 'accounted' is what the kernel
+# can name: anonymous memory (processes), unreclaimable slab, page tables, kernel stacks, shared memory.
+02:52:06 used 1637 anon 1041 accounted 1258 unaccounted 379
+02:52:11 used 1574 anon 1041 accounted 1258 unaccounted 316
+02:52:16 used 1559 anon 1053 accounted 1270 unaccounted 289
+02:52:21 used 1236 anon 758 accounted 975 unaccounted 261
+02:52:26 used 1295 anon 773 accounted 1002 unaccounted 293
+02:52:31 used 1540 anon 1031 accounted 1262 unaccounted 278
+02:52:36 used 1586 anon 1004 accounted 1245 unaccounted 341
+02:52:41 used 1677 anon 1051 accounted 1294 unaccounted 383
+02:52:46 used 1646 anon 1048 accounted 1296 unaccounted 349
+02:52:51 used 1677 anon 1077 accounted 1328 unaccounted 349
+02:52:56 used 1677 anon 1099 accounted 1353 unaccounted 324
+02:53:01 used 1709 anon 1093 accounted 1347 unaccounted 361
+02:53:06 used 1643 anon 1089 accounted 1343 unaccounted 299
+02:53:11 used 1621 anon 1076 accounted 1332 unaccounted 289
+02:53:16 used 1734 anon 1176 accounted 1440 unaccounted 294
+02:53:21 used 1942 anon 1376 accounted 1642 unaccounted 299
+02:53:26 used 2194 anon 1483 accounted 1751 unaccounted 442
+02:53:31 used 2420 anon 1679 accounted 1949 unaccounted 470
+02:53:36 used 2401 anon 1648 accounted 1920 unaccounted 481
+02:53:41 used 2355 anon 1672 accounted 1944 unaccounted 411
+02:53:46 used 2347 anon 1675 accounted 1947 unaccounted 399
+02:53:51 used 2381 anon 1672 accounted 1944 unaccounted 436
+02:53:56 used 2387 anon 1644 accounted 1916 unaccounted 470
+02:54:01 used 2393 anon 1722 accounted 1996 unaccounted 397
+02:54:06 used 2402 anon 1740 accounted 2015 unaccounted 386
+02:54:11 used 2367 anon 1744 accounted 2019 unaccounted 348
+02:54:16 used 2339 anon 1744 accounted 2019 unaccounted 320
+02:54:21 used 2421 anon 1816 accounted 2094 unaccounted 326
+02:54:26 used 2436 anon 1834 accounted 2113 unaccounted 323
+02:54:31 used 2429 anon 1831 accounted 2109 unaccounted 320
+02:54:36 used 2502 anon 1873 accounted 2154 unaccounted 348
+02:54:41 used 2448 anon 1858 accounted 2141 unaccounted 307
+02:54:46 used 2478 anon 1870 accounted 2153 unaccounted 324
+02:54:51 used 2480 anon 1863 accounted 2146 unaccounted 333
+02:54:56 used 2601 anon 1994 accounted 2281 unaccounted 319
+02:55:01 used 2640 anon 2016 accounted 2302 unaccounted 338
+02:55:06 used 2642 anon 2046 accounted 2332 unaccounted 309
+02:55:11 used 2969 anon 2277 accounted 2563 unaccounted 405
+02:55:16 used 3303 anon 2719 accounted 3007 unaccounted 296
+02:55:21 used 3449 anon 2723 accounted 3015 unaccounted 434
+02:55:26 used 3626 anon 2967 accounted 3260 unaccounted 366
+02:55:31 used 3668 anon 2993 accounted 3287 unaccounted 380
+02:55:36 used 3612 anon 2990 accounted 3283 unaccounted 328
+02:55:41 used 3602 anon 2991 accounted 3285 unaccounted 317
+02:55:46 used 3592 anon 2996 accounted 3290 unaccounted 301
+02:55:51 used 3594 anon 2989 accounted 3283 unaccounted 310
+02:55:56 used 3586 anon 3014 accounted 3308 unaccounted 277
+02:56:01 used 3632 anon 3012 accounted 3309 unaccounted 322
+02:56:06 used 3613 anon 3021 accounted 3317 unaccounted 296
+02:56:11 used 3589 anon 3025 accounted 3322 unaccounted 267
+02:56:16 used 3600 anon 3028 accounted 3325 unaccounted 274
+02:56:21 used 3604 anon 3030 accounted 3327 unaccounted 276
+02:56:26 used 3609 anon 3030 accounted 3326 unaccounted 282
+02:56:31 used 3619 anon 3032 accounted 3329 unaccounted 290
+02:56:36 used 3572 anon 3013 accounted 3307 unaccounted 264
+02:56:41 used 3616 anon 3049 accounted 3344 unaccounted 272
+02:56:46 used 3656 anon 3081 accounted 3376 unaccounted 279
+02:56:51 used 3672 anon 3115 accounted 3410 unaccounted 262
+02:56:56 used 3710 anon 3148 accounted 3443 unaccounted 267
+02:57:01 used 3725 anon 3180 accounted 3476 unaccounted 249
+02:57:06 used 3755 anon 3208 accounted 3503 unaccounted 252
+02:57:11 used 3812 anon 3243 accounted 3539 unaccounted 272
+02:57:16 used 3833 anon 3281 accounted 3576 unaccounted 256
+02:57:21 used 3897 anon 3314 accounted 3610 unaccounted 287
+02:57:26 used 3915 anon 3346 accounted 3641 unaccounted 273
+02:57:31 used 3917 anon 3328 accounted 3624 unaccounted 293
+02:57:36 used 3928 anon 3356 accounted 3652 unaccounted 275
+02:57:41 used 3989 anon 3393 accounted 3688 unaccounted 300
+02:57:46 used 4002 anon 3428 accounted 3724 unaccounted 278
+02:57:51 used 4015 anon 3454 accounted 3750 unaccounted 265
+02:57:56 used 4073 anon 3486 accounted 3781 unaccounted 291
+02:58:01 used 4074 anon 3520 accounted 3815 unaccounted 258
+02:58:06 used 4105 anon 3548 accounted 3844 unaccounted 261
+02:58:11 used 4131 anon 3581 accounted 3877 unaccounted 253
+02:58:16 used 4198 anon 3643 accounted 3940 unaccounted 258
+02:58:22 used 4214 anon 3651 accounted 3947 unaccounted 267
+02:58:27 used 4251 anon 3680 accounted 3976 unaccounted 274
+02:58:32 used 4280 anon 3716 accounted 4012 unaccounted 268
+02:58:37 used 4307 anon 3743 accounted 4040 unaccounted 267
+02:58:42 used 4335 anon 3779 accounted 4076 unaccounted 258
+02:58:47 used 4378 anon 3816 accounted 4112 unaccounted 265
+02:58:52 used 4401 anon 3848 accounted 4145 unaccounted 256
+02:58:57 used 4460 anon 3886 accounted 4184 unaccounted 276
+02:59:02 used 4489 anon 3913 accounted 4210 unaccounted 279
+02:59:07 used 4507 anon 3942 accounted 4238 unaccounted 268
+02:59:12 used 4527 anon 3978 accounted 4275 unaccounted 252
+02:59:17 used 4558 anon 4014 accounted 4311 unaccounted 247
+02:59:22 used 4608 anon 4040 accounted 4337 unaccounted 270
+02:59:27 used 4645 anon 4072 accounted 4369 unaccounted 275
+02:59:32 used 4665 anon 4088 accounted 4385 unaccounted 280
+02:59:37 used 4667 anon 4117 accounted 4414 unaccounted 252
+02:59:42 used 5033 anon 4451 accounted 4749 unaccounted 284
+02:59:47 used 5177 anon 4610 accounted 4908 unaccounted 268
+02:59:52 used 4360 anon 3664 accounted 3968 unaccounted 392
+02:59:57 used 4797 anon 3963 accounted 4284 unaccounted 512
+03:00:02 used 4922 anon 3966 accounted 4287 unaccounted 634
+03:00:07 used 4966 anon 3963 accounted 4284 unaccounted 682
+03:00:12 used 4548 anon 3563 accounted 3901 unaccounted 647
+03:00:17 used 3871 anon 2989 accounted 3333 unaccounted 538
+03:00:22 used 3948 anon 3130 accounted 3502 unaccounted 445
+03:00:27 used 3923 anon 3123 accounted 3534 unaccounted 388
+03:00:32 used 3972 anon 3137 accounted 3551 unaccounted 421
+03:00:37 used 4037 anon 3263 accounted 3695 unaccounted 342
+03:00:42 used 3879 anon 3144 accounted 3557 unaccounted 321
+03:00:47 used 3773 anon 3094 accounted 3506 unaccounted 266
+03:00:52 used 3775 anon 3101 accounted 3514 unaccounted 261
+03:00:57 used 3785 anon 3100 accounted 3513 unaccounted 272
+03:01:02 used 3825 anon 3097 accounted 3510 unaccounted 314
+03:01:07 used 3786 anon 3080 accounted 3494 unaccounted 292
+03:01:12 used 3770 anon 3079 accounted 3493 unaccounted 276
+03:01:17 used 3770 anon 3093 accounted 3507 unaccounted 263
+03:01:22 used 3751 anon 3077 accounted 3491 unaccounted 259
+03:01:27 used 3754 anon 3076 accounted 3490 unaccounted 263
+03:01:32 used 3744 anon 3079 accounted 3493 unaccounted 251
+03:01:37 used 3719 anon 3024 accounted 3437 unaccounted 281
+03:01:42 used 4126 anon 3003 accounted 3415 unaccounted 710
+03:01:47 used 5396 anon 2979 accounted 3394 unaccounted 2002
+03:01:52 used 6682 anon 3004 accounted 3418 unaccounted 3263
+03:01:57 used 7889 anon 3001 accounted 3414 unaccounted 4474
+03:02:02 used 9073 anon 2999 accounted 3413 unaccounted 5660
+03:02:07 used 10325 anon 3021 accounted 3436 unaccounted 6888
+03:02:12 used 11519 anon 3005 accounted 3418 unaccounted 8101
+03:02:17 used 12738 anon 3044 accounted 3460 unaccounted 9278
+03:02:22 used 14053 anon 3024 accounted 3438 unaccounted 10615
+03:02:27 used 15360 anon 3036 accounted 3450 unaccounted 11910
+03:02:32 used 16910 anon 3048 accounted 3462 unaccounted 13448
+03:02:37 used 18254 anon 3096 accounted 3512 unaccounted 14742
+03:02:42 used 12128 anon 3140 accounted 3557 unaccounted 8571
+03:02:47 used 3905 anon 3171 accounted 3588 unaccounted 317
+03:02:52 used 3908 anon 3167 accounted 3584 unaccounted 323
+03:02:57 used 3892 anon 3165 accounted 3582 unaccounted 309
+03:03:02 used 3890 anon 3166 accounted 3584 unaccounted 306
+03:03:07 used 3945 anon 3195 accounted 3614 unaccounted 330
+03:03:12 used 3943 anon 3186 accounted 3604 unaccounted 338
+03:03:17 used 3907 anon 3180 accounted 3599 unaccounted 307
+03:03:22 used 3910 anon 3181 accounted 3600 unaccounted 309
+03:03:27 used 3885 anon 3187 accounted 3608 unaccounted 277
+03:03:32 used 3893 anon 3185 accounted 3605 unaccounted 287
+03:03:37 used 3809 anon 3119 accounted 3539 unaccounted 269
+03:03:42 used 3739 anon 3039 accounted 3457 unaccounted 282
+03:03:47 used 3713 anon 3034 accounted 3452 unaccounted 260
+03:03:52 used 3793 anon 3104 accounted 3525 unaccounted 268
+03:03:57 used 3791 anon 3069 accounted 3487 unaccounted 303
+03:04:02 used 3814 anon 3095 accounted 3516 unaccounted 298
+03:04:07 used 3885 anon 3186 accounted 3607 unaccounted 278
+03:04:12 used 3990 anon 3225 accounted 3646 unaccounted 344
+03:04:17 used 3959 anon 3226 accounted 3646 unaccounted 312
+03:04:22 used 4004 anon 3224 accounted 3646 unaccounted 358
+03:04:27 used 3999 anon 3226 accounted 3647 unaccounted 351
+03:04:32 used 4032 anon 3235 accounted 3656 unaccounted 376
+03:04:37 used 4044 anon 3237 accounted 3658 unaccounted 386
+03:04:42 used 3992 anon 3239 accounted 3661 unaccounted 331
+03:04:47 used 3967 anon 3245 accounted 3666 unaccounted 300
+03:04:52 used 3938 anon 3242 accounted 3664 unaccounted 273
+03:04:57 used 3953 anon 3243 accounted 3666 unaccounted 287
+03:05:02 used 3859 anon 3148 accounted 3571 unaccounted 288
+03:05:07 used 4112 anon 3381 accounted 3837 unaccounted 274
+03:05:12 used 4685 anon 3896 accounted 4321 unaccounted 363
+03:05:17 used 4740 anon 3823 accounted 4248 unaccounted 492
+03:05:22 used 3899 anon 3152 accounted 3572 unaccounted 326
+03:05:27 used 3844 anon 3126 accounted 3547 unaccounted 296
+03:05:32 used 3884 anon 3173 accounted 3596 unaccounted 287
+03:05:37 used 3847 anon 3125 accounted 3545 unaccounted 302
+03:05:42 used 3875 anon 3143 accounted 3565 unaccounted 310
+03:05:47 used 3990 anon 3263 accounted 3686 unaccounted 304
+03:05:52 used 4000 anon 3282 accounted 3706 unaccounted 293
+03:05:57 used 4025 anon 3286 accounted 3710 unaccounted 315
+03:06:03 used 4032 anon 3286 accounted 3710 unaccounted 321
+03:06:08 used 4046 anon 3284 accounted 3708 unaccounted 337
+03:06:13 used 4035 anon 3297 accounted 3721 unaccounted 313
+03:06:18 used 4067 anon 3309 accounted 3734 unaccounted 333
+03:06:23 used 4021 anon 3308 accounted 3734 unaccounted 287
+03:06:28 used 4015 anon 3308 accounted 3735 unaccounted 279
+03:06:33 used 4016 anon 3305 accounted 3733 unaccounted 283
+03:06:38 used 4012 anon 3304 accounted 3733 unaccounted 279
+03:06:43 used 3950 anon 3246 accounted 3675 unaccounted 274
+03:06:48 used 4533 anon 3775 accounted 4207 unaccounted 325
+03:06:53 used 4533 anon 3780 accounted 4211 unaccounted 321
+03:06:58 used 3863 anon 3169 accounted 3597 unaccounted 266
+03:07:03 used 3844 anon 3156 accounted 3583 unaccounted 260
+03:07:08 used 3917 anon 3199 accounted 3629 unaccounted 287
+03:07:13 used 3897 anon 3159 accounted 3586 unaccounted 310
+03:07:18 used 3909 anon 3173 accounted 3601 unaccounted 307
+03:07:23 used 3981 anon 3280 accounted 3709 unaccounted 271
+03:07:28 used 4017 anon 3307 accounted 3738 unaccounted 279
+03:07:33 used 4053 anon 3302 accounted 3734 unaccounted 319
+03:07:38 used 4047 anon 3304 accounted 3737 unaccounted 309
+03:07:43 used 4077 anon 3324 accounted 3757 unaccounted 320
+03:07:48 used 4102 anon 3326 accounted 3760 unaccounted 342
+03:07:53 used 4106 anon 3342 accounted 3776 unaccounted 329
+03:07:58 used 4083 anon 3334 accounted 3769 unaccounted 313
+03:08:03 used 4086 anon 3333 accounted 3769 unaccounted 316
+03:08:08 used 4088 anon 3329 accounted 3767 unaccounted 321
+03:08:13 used 4083 anon 3332 accounted 3770 unaccounted 312
+03:08:18 used 4173 anon 3443 accounted 3882 unaccounted 291
+03:08:23 used 4006 anon 3175 accounted 3611 unaccounted 395
+03:08:28 used 3943 anon 3177 accounted 3612 unaccounted 330
+03:08:33 used 3951 anon 3208 accounted 3646 unaccounted 305
+03:08:38 used 3920 anon 3177 accounted 3613 unaccounted 307
+03:08:43 used 3959 anon 3194 accounted 3631 unaccounted 328
+03:08:48 used 4077 anon 3328 accounted 3766 unaccounted 310
+03:08:53 used 4144 anon 3401 accounted 3840 unaccounted 303
+03:08:58 used 4043 anon 3294 accounted 3732 unaccounted 310
+03:09:03 used 3950 anon 3199 accounted 3635 unaccounted 315
+03:09:08 used 3945 anon 3220 accounted 3656 unaccounted 288
+03:09:13 used 3962 anon 3237 accounted 3676 unaccounted 286
+03:09:18 used 3935 anon 3197 accounted 3633 unaccounted 302
+03:09:23 used 3987 anon 3217 accounted 3657 unaccounted 330
+03:09:28 used 3923 anon 3194 accounted 3631 unaccounted 292
+03:09:33 used 3970 anon 3231 accounted 3670 unaccounted 300
+03:09:38 used 4035 anon 3316 accounted 3755 unaccounted 279
+03:09:43 used 4157 anon 3430 accounted 3869 unaccounted 288
+03:09:48 used 4011 anon 3279 accounted 3718 unaccounted 293
+03:09:53 used 3976 anon 3229 accounted 3666 unaccounted 310
+03:09:58 used 3944 anon 3232 accounted 3668 unaccounted 275
+03:10:03 used 3950 anon 3241 accounted 3677 unaccounted 272
+03:10:08 used 3887 anon 3185 accounted 3621 unaccounted 266
+03:10:13 used 3966 anon 3234 accounted 3673 unaccounted 292
+03:10:18 used 3974 anon 3225 accounted 3663 unaccounted 310
+03:10:23 used 4063 anon 3233 accounted 3672 unaccounted 391
+03:10:28 used 4043 anon 3237 accounted 3676 unaccounted 366
+03:10:33 used 3965 anon 3232 accounted 3672 unaccounted 293
+03:10:38 used 3986 anon 3226 accounted 3668 unaccounted 317
+03:10:43 used 4016 anon 3235 accounted 3680 unaccounted 335
+03:10:48 used 4079 anon 3250 accounted 3696 unaccounted 382
+03:10:53 used 4159 anon 3327 accounted 3774 unaccounted 384
+03:10:58 used 4212 anon 3391 accounted 3839 unaccounted 372
+03:11:03 used 4258 anon 3457 accounted 3906 unaccounted 351
+03:11:08 used 4135 anon 3364 accounted 3811 unaccounted 324
+03:11:13 used 4114 anon 3367 accounted 3815 unaccounted 299
+03:11:18 used 4106 anon 3368 accounted 3815 unaccounted 291
+03:11:23 used 4087 anon 3357 accounted 3804 unaccounted 283
+03:11:28 used 4165 anon 3424 accounted 3872 unaccounted 292
+
+# The same run, sampled by the lab user every 5 seconds: free used/available, PostgreSQL's processes (RSS, summed),
+# the three biggest processes, and pods Pending
+02:50:16 used/avail 1520/30567 | postgres 67M | top k3s-server:436M containerd:152M google_osconfig:48M | pending 0
+02:50:21 used/avail 2869/29218 | postgres 67M | top k3s-server:506M containerd:162M python3:50M | pending 6
+02:50:27 used/avail 4081/28006 | postgres 67M | top k3s-server:516M containerd:193M coredns:58M | pending 3
+02:50:32 used/avail 5555/26532 | postgres 72M | top k3s-server:517M containerd:194M python:100M | pending 3
+02:50:37 used/avail 6748/25339 | postgres 72M | top k3s-server:517M containerd:210M python:96M | pending 0
+02:50:43 used/avail 7985/24102 | postgres 72M | top k3s-server:686M containerd:211M python:106M | pending 0
+02:50:48 used/avail 9153/22934 | postgres 72M | top k3s-server:690M containerd:193M python:111M | pending 1
+02:50:54 used/avail 10568/21519 | postgres 72M | top k3s-server:690M containerd:193M python:145M | pending 0
+02:50:59 used/avail 12086/20001 | postgres 72M | top k3s-server:690M containerd:194M python:164M | pending 0
+02:51:05 used/avail 13410/18677 | postgres 72M | top k3s-server:690M containerd:194M python:188M | pending 0
+02:51:10 used/avail 14978/17109 | postgres 72M | top k3s-server:690M python:235M containerd:194M | pending 0
+02:51:15 used/avail 16563/15525 | postgres 72M | top k3s-server:690M python:271M containerd:194M | pending 0
+02:51:21 used/avail 18050/14037 | postgres 72M | top k3s-server:690M python:271M containerd:194M | pending 0
+02:51:26 used/avail 19860/12227 | postgres 72M | top k3s-server:690M python:271M containerd:194M | pending 0
+02:51:32 used/avail 21547/10540 | postgres 72M | top k3s-server:694M python:292M containerd:194M | pending 0
+02:51:37 used/avail 22910/9177 | postgres 72M | top k3s-server:683M python:292M containerd:194M | pending 0
+02:51:42 used/avail 2305/29782 | postgres 72M | top k3s-server:683M python:298M containerd:187M | pending 0
+02:51:48 used/avail 2258/29829 | postgres 73M | top k3s-server:683M python:298M containerd:188M | pending 0
+02:51:53 used/avail 2191/29896 | postgres 73M | top k3s-server:683M python:298M containerd:188M | pending 0
+02:51:58 used/avail 2156/29931 | postgres 73M | top k3s-server:683M python:303M containerd:188M | pending 0
+02:52:03 used/avail 2084/30003 | postgres 73M | top k3s-server:683M python:304M containerd:188M | pending 0
+02:52:09 used/avail 2056/30031 | postgres 73M | top k3s-server:683M python:304M containerd:188M | pending 0
+02:52:14 used/avail 2024/30063 | postgres 73M | top k3s-server:683M python:319M containerd:188M | pending 0
+02:52:19 used/avail 2000/30087 | postgres 73M | top k3s-server:683M python:319M containerd:188M | pending 0
+02:52:24 used/avail 1728/30359 | postgres 73M | top k3s-server:683M containerd:188M traefik:102M | pending 0
+02:52:30 used/avail 1778/30309 | postgres 73M | top k3s-server:684M containerd:188M kubectl:165M | pending 0
+02:52:35 used/avail 2044/30044 | postgres 73M | top k3s-server:843M containerd:188M kubectl:147M | pending 17
+02:52:40 used/avail 2103/29984 | postgres 73M | top k3s-server:843M containerd:227M kubectl:147M | pending 16
+02:52:45 used/avail 2116/29971 | postgres 73M | top k3s-server:843M containerd:213M kubectl:147M | pending 12
+02:52:51 used/avail 2118/29969 | postgres 73M | top k3s-server:843M containerd:214M kubectl:147M | pending 10
+02:52:56 used/avail 2126/29961 | postgres 73M | top k3s-server:843M containerd:214M kubectl:146M | pending 10
+02:53:01 used/avail 2157/29930 | postgres 73M | top k3s-server:844M containerd:205M kubectl:146M | pending 9
+02:53:07 used/avail 2100/29988 | postgres 73M | top k3s-server:844M containerd:225M kubectl:146M | pending 9
+02:53:12 used/avail 2076/30011 | postgres 73M | top k3s-server:844M containerd:216M kubectl:146M | pending 9
+02:53:17 used/avail 2187/29901 | postgres 73M | top k3s-server:844M containerd:222M MainThread:148M | pending 8
+02:53:23 used/avail 2436/29651 | postgres 73M | top k3s-server:838M containerd:222M mysqld:193M | pending 7
+02:53:28 used/avail 2864/29223 | postgres 73M | top k3s-server:838M mysqld:440M mysqld:252M | pending 7
+02:53:33 used/avail 2548/29539 | postgres 73M | top k3s-server:838M containerd:229M MainThread:150M | pending 6
+02:53:39 used/avail 2834/29254 | postgres 73M | top k3s-server:838M mysqld:446M containerd:238M | pending 6
+02:53:44 used/avail 2794/29293 | postgres 73M | top k3s-server:838M mysqld:447M containerd:239M | pending 6
+02:53:49 used/avail 2821/29266 | postgres 73M | top k3s-server:838M mysqld:447M containerd:240M | pending 6
+02:53:54 used/avail 2827/29261 | postgres 73M | top k3s-server:838M mysqld:447M containerd:215M | pending 6
+02:54:00 used/avail 2888/29200 | postgres 73M | top k3s-server:838M mysqld:447M containerd:208M | pending 5
+02:54:05 used/avail 2819/29268 | postgres 73M | top k3s-server:838M mysqld:450M containerd:210M | pending 4
+02:54:10 used/avail 2838/29249 | postgres 73M | top k3s-server:838M mysqld:467M containerd:210M | pending 4
+02:54:15 used/avail 2788/29299 | postgres 73M | top k3s-server:839M mysqld:467M containerd:209M | pending 4
+02:54:21 used/avail 2820/29267 | postgres 73M | top k3s-server:839M mysqld:475M containerd:210M | pending 2
+02:54:26 used/avail 2898/29189 | postgres 73M | top k3s-server:838M mysqld:476M containerd:210M | pending 2
+02:54:31 used/avail 2890/29197 | postgres 73M | top k3s-server:838M mysqld:476M containerd:206M | pending 2
+02:54:36 used/avail 2956/29131 | postgres 73M | top k3s-server:837M mysqld:476M containerd:205M | pending 0
+02:54:42 used/avail 2904/29184 | postgres 73M | top k3s-server:837M mysqld:476M containerd:210M | pending 1
+02:54:47 used/avail 2931/29156 | postgres 121M | top k3s-server:837M mysqld:476M containerd:212M | pending 0
+02:54:52 used/avail 2933/29154 | postgres 121M | top k3s-server:837M mysqld:476M containerd:205M | pending 0
+02:54:57 used/avail 3057/29030 | postgres 123M | top k3s-server:948M mysqld:476M containerd:208M | pending 3
+02:55:03 used/avail 3092/28995 | postgres 123M | top k3s-server:949M mysqld:476M containerd:212M | pending 0
+02:55:08 used/avail 3281/28806 | postgres 123M | top k3s-server:1084M mysqld:477M containerd:212M | pending 0
+02:55:13 used/avail 3467/28620 | postgres 126M | top k3s-server:1208M mysqld:477M kubectl:220M | pending 0
+02:55:19 used/avail 3887/28200 | postgres 127M | top k3s-server:1630M mysqld:477M containerd:218M | pending 3
+02:55:24 used/avail 3998/28089 | postgres 128M | top k3s-server:1662M mysqld:477M containerd:225M | pending 1
+02:55:29 used/avail 4139/27948 | postgres 128M | top k3s-server:1749M mysqld:477M containerd:227M | pending 0
+02:55:35 used/avail 4091/27996 | postgres 129M | top k3s-server:1698M mysqld:477M containerd:228M | pending 0
+02:55:40 used/avail 4053/28035 | postgres 130M | top k3s-server:1696M mysqld:477M containerd:228M | pending 0
+02:55:45 used/avail 4048/28039 | postgres 131M | top k3s-server:1696M mysqld:477M containerd:229M | pending 0
+02:55:50 used/avail 4061/28027 | postgres 131M | top k3s-server:1696M mysqld:477M containerd:224M | pending 0
+02:55:55 used/avail 4033/28054 | postgres 132M | top k3s-server:1695M mysqld:477M containerd:224M | pending 0
+02:56:01 used/avail 4078/28010 | postgres 133M | top k3s-server:1696M mysqld:477M containerd:224M | pending 1
+02:56:06 used/avail 4080/28007 | postgres 134M | top k3s-server:1696M mysqld:477M containerd:215M | pending 0
+02:56:11 used/avail 4058/28029 | postgres 135M | top k3s-server:1696M mysqld:477M containerd:216M | pending 0
+02:56:16 used/avail 4045/28042 | postgres 135M | top k3s-server:1696M mysqld:477M containerd:216M | pending 0
+02:56:21 used/avail 4056/28031 | postgres 136M | top k3s-server:1696M mysqld:477M containerd:217M | pending 0
+02:56:27 used/avail 4062/28025 | postgres 137M | top k3s-server:1696M mysqld:477M containerd:217M | pending 0
+02:56:32 used/avail 4072/28015 | postgres 137M | top k3s-server:1696M mysqld:477M containerd:217M | pending 0
+02:56:37 used/avail 4033/28054 | postgres 138M | top k3s-server:1696M mysqld:477M containerd:217M | pending 0
+02:56:42 used/avail 4070/28017 | postgres 138M | top k3s-server:1696M mysqld:477M containerd:217M | pending 0
+02:56:48 used/avail 4106/27981 | postgres 139M | top k3s-server:1696M mysqld:477M containerd:217M | pending 0
+02:56:53 used/avail 4141/27947 | postgres 139M | top k3s-server:1696M mysqld:477M containerd:217M | pending 0
+02:56:58 used/avail 4170/27917 | postgres 140M | top k3s-server:1697M mysqld:477M python:226M | pending 0
+02:57:03 used/avail 4189/27898 | postgres 140M | top k3s-server:1697M mysqld:477M python:261M | pending 0
+02:57:08 used/avail 4233/27854 | postgres 140M | top k3s-server:1697M mysqld:477M python:295M | pending 0
+02:57:14 used/avail 4277/27810 | postgres 140M | top k3s-server:1697M mysqld:477M python:330M | pending 0
+02:57:19 used/avail 4304/27783 | postgres 140M | top k3s-server:1699M mysqld:477M python:365M | pending 0
+02:57:24 used/avail 4361/27726 | postgres 140M | top k3s-server:1699M mysqld:477M python:399M | pending 0
+02:57:29 used/avail 4386/27702 | postgres 140M | top k3s-server:1699M mysqld:477M python:433M | pending 0
+02:57:35 used/avail 4381/27706 | postgres 140M | top k3s-server:1699M mysqld:477M python:467M | pending 0
+02:57:40 used/avail 4397/27690 | postgres 140M | top k3s-server:1699M python:502M mysqld:477M | pending 0
+02:57:45 used/avail 4454/27633 | postgres 140M | top k3s-server:1699M python:536M mysqld:477M | pending 0
+02:57:50 used/avail 4472/27615 | postgres 140M | top k3s-server:1699M python:568M mysqld:477M | pending 0
+02:57:56 used/avail 4514/27574 | postgres 140M | top k3s-server:1699M python:598M mysqld:477M | pending 0
+02:58:01 used/avail 4531/27556 | postgres 140M | top k3s-server:1699M python:633M mysqld:477M | pending 0
+02:58:06 used/avail 4558/27529 | postgres 140M | top k3s-server:1699M python:667M mysqld:477M | pending 0
+02:58:11 used/avail 4588/27499 | postgres 140M | top k3s-server:1697M python:702M mysqld:477M | pending 0
+02:58:17 used/avail 4623/27464 | postgres 140M | top k3s-server:1697M python:737M mysqld:477M | pending 0
+02:58:22 used/avail 4668/27420 | postgres 140M | top k3s-server:1697M python:771M mysqld:477M | pending 0
+02:58:27 used/avail 4704/27383 | postgres 140M | top k3s-server:1698M python:805M mysqld:477M | pending 0
+02:58:32 used/avail 4742/27346 | postgres 140M | top k3s-server:1698M python:839M mysqld:477M | pending 0
+02:58:37 used/avail 4761/27326 | postgres 140M | top k3s-server:1698M python:874M mysqld:477M | pending 0
+02:58:43 used/avail 4793/27294 | postgres 140M | top k3s-server:1698M python:909M mysqld:477M | pending 0
+02:58:48 used/avail 4838/27250 | postgres 140M | top k3s-server:1698M python:944M mysqld:477M | pending 0
+02:58:53 used/avail 4863/27224 | postgres 140M | top k3s-server:1697M python:978M mysqld:477M | pending 0
+02:58:58 used/avail 4910/27177 | postgres 140M | top k3s-server:1697M python:1012M mysqld:477M | pending 0
+02:59:04 used/avail 4946/27141 | postgres 140M | top k3s-server:1697M python:1046M mysqld:477M | pending 0
+02:59:09 used/avail 4961/27126 | postgres 140M | top k3s-server:1697M python:1081M mysqld:477M | pending 0
+02:59:14 used/avail 4998/27089 | postgres 140M | top k3s-server:1697M python:1116M mysqld:477M | pending 0
+02:59:19 used/avail 5035/27052 | postgres 140M | top k3s-server:1697M python:1150M mysqld:477M | pending 0
+02:59:25 used/avail 5070/27017 | postgres 140M | top k3s-server:1697M python:1183M mysqld:477M | pending 0
+02:59:30 used/avail 5119/26969 | postgres 140M | top k3s-server:1697M python:1218M mysqld:477M | pending 0
+02:59:35 used/avail 5139/26948 | postgres 140M | top k3s-server:1697M python:1252M mysqld:477M | pending 0
+02:59:40 used/avail 5424/26663 | postgres 140M | top k3s-server:1697M python:1606M mysqld:477M | pending 0
+02:59:46 used/avail 5676/26411 | postgres 140M | top python:1766M k3s-server:1696M mysqld:477M | pending 0
+02:59:51 used/avail 4694/27393 | postgres 173M | top k3s-server:1696M python:719M mysqld:477M | pending 0
+02:59:56 used/avail 5203/26885 | postgres 189M | top k3s-server:1696M python:1138M mysqld:477M | pending 0
+03:00:01 used/avail 5361/26727 | postgres 189M | top k3s-server:1697M python:1138M mysqld:477M | pending 0
+03:00:07 used/avail 5413/26674 | postgres 190M | top k3s-server:1697M python:1138M mysqld:477M | pending 0
+03:00:12 used/avail 5002/27085 | postgres 217M | top k3s-server:1698M python:725M mysqld:477M | pending 0
+03:00:17 used/avail 4317/27770 | postgres 145M | top k3s-server:1698M mysqld:477M containerd:218M | pending 0
+03:00:22 used/avail 4399/27688 | postgres 541M | top k3s-server:1698M mysqld:477M containerd:218M | pending 0
+03:00:28 used/avail 4376/27711 | postgres 699M | top k3s-server:1698M mysqld:477M containerd:218M | pending 0
+03:00:33 used/avail 4395/27692 | postgres 769M | top k3s-server:1697M mysqld:477M containerd:218M | pending 0
+03:00:38 used/avail 4485/27603 | postgres 1735M | top k3s-server:1697M mysqld:477M postgres:229M | pending 0
+03:00:44 used/avail 4325/27762 | postgres 652M | top k3s-server:1697M mysqld:477M postgres:234M | pending 0
+03:00:49 used/avail 4237/27850 | postgres 719M | top k3s-server:1697M mysqld:477M postgres:237M | pending 0
+03:00:54 used/avail 4229/27859 | postgres 729M | top k3s-server:1697M mysqld:477M postgres:237M | pending 0
+03:00:59 used/avail 4242/27846 | postgres 737M | top k3s-server:1697M mysqld:477M postgres:242M | pending 0
+03:01:04 used/avail 4261/27826 | postgres 752M | top k3s-server:1670M mysqld:477M postgres:242M | pending 0
+03:01:10 used/avail 4223/27864 | postgres 757M | top k3s-server:1670M mysqld:477M postgres:242M | pending 0
+03:01:15 used/avail 4219/27868 | postgres 894M | top k3s-server:1670M mysqld:477M postgres:242M | pending 0
+03:01:20 used/avail 4208/27880 | postgres 738M | top k3s-server:1670M mysqld:477M postgres:248M | pending 0
+03:01:25 used/avail 4205/27882 | postgres 750M | top k3s-server:1670M mysqld:477M postgres:249M | pending 0
+03:01:31 used/avail 4205/27882 | postgres 758M | top k3s-server:1671M mysqld:477M postgres:249M | pending 0
+03:01:36 used/avail 4227/27860 | postgres 777M | top k3s-server:1671M mysqld:477M postgres:263M | pending 0
+03:01:41 used/avail 4344/27743 | postgres 326M | top k3s-server:1671M mysqld:477M containerd:216M | pending 0
+03:01:47 used/avail 5671/26416 | postgres 290M | top k3s-server:1669M mysqld:482M containerd:216M | pending 1
+03:01:52 used/avail 7056/25031 | postgres 316M | top k3s-server:1670M mysqld:482M containerd:220M | pending 1
+03:01:57 used/avail 8363/23724 | postgres 291M | top k3s-server:1670M mysqld:482M containerd:221M | pending 1
+03:02:03 used/avail 9644/22443 | postgres 291M | top k3s-server:1669M mysqld:486M containerd:223M | pending 0
+03:02:08 used/avail 10964/21123 | postgres 291M | top k3s-server:1670M mysqld:486M containerd:223M | pending 1
+03:02:14 used/avail 12260/19827 | postgres 291M | top k3s-server:1672M mysqld:486M containerd:224M | pending 0
+03:02:19 used/avail 13607/18480 | postgres 291M | top k3s-server:1686M mysqld:487M containerd:224M | pending 1
+03:02:24 used/avail 14925/17162 | postgres 291M | top k3s-server:1685M mysqld:487M containerd:223M | pending 1
+03:02:30 used/avail 16697/15390 | postgres 291M | top k3s-server:1684M mysqld:487M containerd:223M | pending 1
+03:02:35 used/avail 18108/13979 | postgres 291M | top k3s-server:1684M mysqld:487M containerd:226M | pending 0
+03:02:41 used/avail 19618/12470 | postgres 291M | top k3s-server:1684M mysqld:487M containerd:225M | pending 0
+03:02:46 used/avail 4367/27720 | postgres 291M | top k3s-server:1684M mysqld:487M containerd:228M | pending 0
+03:02:51 used/avail 4369/27719 | postgres 291M | top k3s-server:1686M mysqld:487M containerd:228M | pending 0
+03:02:57 used/avail 4353/27734 | postgres 291M | top k3s-server:1686M mysqld:487M python3:420M | pending 0
+03:03:02 used/avail 4339/27748 | postgres 291M | top k3s-server:1686M mysqld:487M containerd:224M | pending 0
+03:03:07 used/avail 4397/27691 | postgres 291M | top k3s-server:1686M mysqld:487M containerd:224M | pending 0
+03:03:12 used/avail 4412/27675 | postgres 291M | top k3s-server:1687M mysqld:487M containerd:222M | pending 0
+03:03:18 used/avail 4381/27706 | postgres 291M | top k3s-server:1687M mysqld:487M containerd:222M | pending 0
+03:03:23 used/avail 4379/27708 | postgres 291M | top k3s-server:1687M mysqld:487M containerd:222M | pending 0
+03:03:28 used/avail 4355/27733 | postgres 291M | top k3s-server:1688M mysqld:487M containerd:223M | pending 0
+03:03:33 used/avail 4360/27727 | postgres 291M | top k3s-server:1688M mysqld:487M containerd:223M | pending 0
+03:03:39 used/avail 4260/27827 | postgres 291M | top k3s-server:1688M mysqld:487M containerd:223M | pending 0
+03:03:44 used/avail 4209/27878 | postgres 291M | top k3s-server:1689M mysqld:487M containerd:223M | pending 0
+03:03:49 used/avail 4183/27904 | postgres 291M | top k3s-server:1689M mysqld:489M containerd:221M | pending 0
+03:03:54 used/avail 4247/27840 | postgres 291M | top k3s-server:1719M mysqld:490M containerd:224M | pending 0
+03:03:59 used/avail 4258/27829 | postgres 291M | top k3s-server:1721M mysqld:490M containerd:224M | pending 1
+03:04:05 used/avail 4301/27786 | postgres 291M | top k3s-server:1725M mysqld:491M containerd:224M | pending 0
+03:04:10 used/avail 4452/27635 | postgres 291M | top k3s-server:1730M mysqld:491M containerd:224M | pending 0
+03:04:15 used/avail 4428/27659 | postgres 291M | top k3s-server:1731M mysqld:491M containerd:224M | pending 0
+03:04:20 used/avail 4442/27645 | postgres 291M | top k3s-server:1730M mysqld:491M python3:238M | pending 0
+03:04:26 used/avail 4438/27650 | postgres 291M | top k3s-server:1729M mysqld:491M containerd:224M | pending 0
+03:04:31 used/avail 4481/27607 | postgres 291M | top k3s-server:1729M mysqld:491M containerd:224M | pending 0
+03:04:36 used/avail 4480/27607 | postgres 291M | top k3s-server:1729M mysqld:491M containerd:224M | pending 0
+03:04:41 used/avail 4469/27618 | postgres 291M | top k3s-server:1729M mysqld:491M containerd:224M | pending 0
+03:04:47 used/avail 4441/27646 | postgres 291M | top k3s-server:1729M mysqld:491M containerd:224M | pending 0
+03:04:52 used/avail 4422/27666 | postgres 291M | top k3s-server:1729M mysqld:491M containerd:224M | pending 0
+03:04:57 used/avail 4411/27676 | postgres 291M | top k3s-server:1729M mysqld:491M containerd:224M | pending 0
+03:05:02 used/avail 4374/27713 | postgres 291M | top k3s-server:1729M mysqld:491M containerd:225M | pending 0
+03:05:07 used/avail 4572/27515 | postgres 1087M | top k3s-server:1730M mysqld:491M postgres:270M | pending 0
+03:05:13 used/avail 5162/26925 | postgres 540M | top k3s-server:1729M python3:782M mysqld:491M | pending 0
+03:05:18 used/avail 5225/26862 | postgres 291M | top k3s-server:1729M python3:791M mysqld:491M | pending 0
+03:05:23 used/avail 4353/27734 | postgres 291M | top k3s-server:1704M mysqld:491M weed:232M | pending 0
+03:05:28 used/avail 4314/27774 | postgres 291M | top k3s-server:1704M mysqld:491M weed:232M | pending 0
+03:05:34 used/avail 4319/27768 | postgres 291M | top k3s-server:1705M mysqld:491M weed:233M | pending 0
+03:05:39 used/avail 4314/27773 | postgres 291M | top k3s-server:1705M mysqld:491M weed:233M | pending 0
+03:05:44 used/avail 4382/27705 | postgres 291M | top k3s-server:1705M mysqld:492M weed:234M | pending 0
+03:05:49 used/avail 4466/27621 | postgres 291M | top k3s-server:1705M mysqld:494M weed:234M | pending 0
+03:05:55 used/avail 4477/27610 | postgres 291M | top k3s-server:1707M mysqld:495M weed:234M | pending 0
+03:06:00 used/avail 4455/27632 | postgres 291M | top k3s-server:1708M mysqld:496M weed:234M | pending 0
+03:06:05 used/avail 4499/27588 | postgres 291M | top k3s-server:1708M mysqld:496M weed:234M | pending 0
+03:06:10 used/avail 4509/27578 | postgres 291M | top k3s-server:1708M mysqld:496M weed:234M | pending 0
+03:06:16 used/avail 4522/27565 | postgres 291M | top k3s-server:1709M mysqld:496M weed:234M | pending 0
+03:06:21 used/avail 4511/27576 | postgres 291M | top k3s-server:1709M mysqld:496M weed:234M | pending 0
+03:06:26 used/avail 4493/27595 | postgres 291M | top k3s-server:1709M mysqld:496M weed:234M | pending 0
+03:06:31 used/avail 4473/27614 | postgres 291M | top k3s-server:1708M mysqld:496M weed:234M | pending 0
+03:06:37 used/avail 4489/27598 | postgres 291M | top k3s-server:1708M mysqld:496M weed:234M | pending 0
+03:06:42 used/avail 4406/27681 | postgres 291M | top k3s-server:1708M mysqld:496M weed:234M | pending 0
+03:06:47 used/avail 5021/27067 | postgres 291M | top k3s-server:1708M python3:693M mysqld:496M | pending 0
+03:06:52 used/avail 5007/27081 | postgres 291M | top k3s-server:1708M python3:693M mysqld:496M | pending 0
+03:06:57 used/avail 4339/27749 | postgres 291M | top k3s-server:1708M mysqld:496M weed:242M | pending 0
+03:07:03 used/avail 4318/27770 | postgres 291M | top k3s-server:1708M mysqld:496M weed:242M | pending 0
+03:07:08 used/avail 4386/27701 | postgres 291M | top k3s-server:1707M mysqld:496M weed:242M | pending 0
+03:07:13 used/avail 4366/27721 | postgres 291M | top k3s-server:1707M mysqld:496M weed:243M | pending 0
+03:07:18 used/avail 4376/27711 | postgres 291M | top k3s-server:1708M mysqld:496M weed:243M | pending 1
+03:07:23 used/avail 4458/27629 | postgres 291M | top k3s-server:1709M mysqld:497M weed:243M | pending 0
+03:07:29 used/avail 4489/27598 | postgres 291M | top k3s-server:1712M mysqld:497M python3:306M | pending 0
+03:07:34 used/avail 4481/27606 | postgres 291M | top k3s-server:1713M mysqld:497M weed:243M | pending 0
+03:07:39 used/avail 4521/27567 | postgres 291M | top k3s-server:1713M mysqld:497M weed:243M | pending 0
+03:07:44 used/avail 4546/27541 | postgres 291M | top k3s-server:1714M mysqld:497M weed:243M | pending 0
+03:07:50 used/avail 4583/27505 | postgres 291M | top k3s-server:1714M mysqld:499M weed:243M | pending 0
+03:07:55 used/avail 4574/27514 | postgres 291M | top k3s-server:1714M mysqld:499M weed:243M | pending 0
+03:08:00 used/avail 4548/27539 | postgres 291M | top k3s-server:1714M mysqld:499M weed:243M | pending 0
+03:08:05 used/avail 4544/27543 | postgres 291M | top k3s-server:1713M mysqld:499M weed:243M | pending 0
+03:08:10 used/avail 4546/27541 | postgres 291M | top k3s-server:1711M mysqld:499M weed:243M | pending 0
+03:08:16 used/avail 4487/27600 | postgres 291M | top k3s-server:1711M mysqld:499M weed:243M | pending 0
+03:08:21 used/avail 4494/27594 | postgres 291M | top k3s-server:1711M mysqld:499M weed:245M | pending 0
+03:08:26 used/avail 4423/27664 | postgres 291M | top k3s-server:1711M mysqld:499M weed:245M | pending 0
+03:08:31 used/avail 4406/27681 | postgres 291M | top k3s-server:1711M mysqld:499M weed:245M | pending 1
+03:08:37 used/avail 4388/27699 | postgres 291M | top k3s-server:1712M mysqld:500M weed:246M | pending 0
+03:08:42 used/avail 4416/27671 | postgres 291M | top k3s-server:1712M mysqld:500M weed:246M | pending 1
+03:08:47 used/avail 4515/27572 | postgres 291M | top k3s-server:1725M mysqld:500M weed:246M | pending 0
+03:08:52 used/avail 4610/27477 | postgres 291M | top k3s-server:1726M mysqld:501M weed:246M | pending 0
+03:08:57 used/avail 4469/27618 | postgres 291M | top k3s-server:1726M mysqld:501M weed:246M | pending 0
+03:09:03 used/avail 4413/27674 | postgres 291M | top k3s-server:1726M mysqld:501M weed:248M | pending 0
+03:09:08 used/avail 4396/27691 | postgres 291M | top k3s-server:1726M mysqld:501M weed:248M | pending 0
+03:09:13 used/avail 4431/27657 | postgres 291M | top k3s-server:1731M mysqld:501M weed:248M | pending 0
+03:09:18 used/avail 4405/27682 | postgres 291M | top k3s-server:1730M mysqld:501M weed:249M | pending 0
+03:09:24 used/avail 4460/27627 | postgres 291M | top k3s-server:1740M mysqld:501M containerd:226M | pending 0
+03:09:29 used/avail 4396/27692 | postgres 291M | top k3s-server:1741M mysqld:501M weed:231M | pending 0
+03:09:34 used/avail 4440/27647 | postgres 291M | top k3s-server:1758M mysqld:502M weed:231M | pending 1
+03:09:39 used/avail 4532/27555 | postgres 291M | top k3s-server:1756M mysqld:502M weed:232M | pending 0
+03:09:44 used/avail 4624/27463 | postgres 291M | top k3s-server:1756M mysqld:502M containerd:237M | pending 0
+03:09:50 used/avail 4471/27617 | postgres 294M | top k3s-server:1756M mysqld:504M containerd:234M | pending 0
+03:09:55 used/avail 4443/27644 | postgres 294M | top k3s-server:1759M mysqld:504M containerd:236M | pending 0
+03:10:00 used/avail 4411/27676 | postgres 294M | top k3s-server:1758M mysqld:504M containerd:236M | pending 0
+03:10:05 used/avail 4419/27668 | postgres 294M | top k3s-server:1766M mysqld:505M containerd:236M | pending 0
+03:10:11 used/avail 4419/27668 | postgres 294M | top k3s-server:1788M mysqld:505M containerd:237M | pending 0
+03:10:16 used/avail 4444/27643 | postgres 294M | top k3s-server:1787M mysqld:505M containerd:235M | pending 1
+03:10:21 used/avail 4523/27565 | postgres 294M | top k3s-server:1787M mysqld:505M containerd:235M | pending 1
+03:10:26 used/avail 4516/27571 | postgres 294M | top k3s-server:1787M mysqld:505M containerd:240M | pending 1
+03:10:31 used/avail 4450/27637 | postgres 294M | top k3s-server:1787M mysqld:505M containerd:241M | pending 1
+03:10:37 used/avail 4431/27656 | postgres 294M | top k3s-server:1787M mysqld:505M containerd:236M | pending 1
+03:10:42 used/avail 4467/27621 | postgres 297M | top k3s-server:1787M mysqld:505M containerd:240M | pending 1
+03:10:47 used/avail 4504/27583 | postgres 299M | top k3s-server:1787M mysqld:505M containerd:246M | pending 1
+03:10:52 used/avail 4613/27474 | postgres 299M | top k3s-server:1788M mysqld:505M containerd:237M | pending 0
+03:10:58 used/avail 4695/27393 | postgres 299M | top k3s-server:1788M mysqld:505M containerd:238M | pending 0
+03:11:03 used/avail 4728/27359 | postgres 299M | top k3s-server:1788M mysqld:505M containerd:239M | pending 0
+03:11:08 used/avail 4604/27483 | postgres 299M | top k3s-server:1788M mysqld:505M containerd:239M | pending 0
+03:11:14 used/avail 4584/27503 | postgres 299M | top k3s-server:1788M mysqld:505M containerd:239M | pending 0
+03:11:19 used/avail 4574/27513 | postgres 299M | top k3s-server:1788M mysqld:505M containerd:235M | pending 0
+03:11:24 used/avail 4571/27516 | postgres 299M | top k3s-server:1789M mysqld:505M containerd:237M | pending 0
+03:11:29 used/avail 4659/27429 | postgres 299M | top k3s-server:1789M mysqld:505M containerd:237M | pending 0

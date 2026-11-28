@@ -1,0 +1,17 @@
+$ kubectl apply -f k8s/onprem/kfp-ui-ingress.yaml
+ingress.networking.k8s.io/kfp-ui created
+NAME     CLASS     HOSTS              ADDRESS     PORTS   AGE
+kfp-ui   traefik   kfp.lab.internal   10.60.0.2   80      5s
+$ kubectl -n kube-system get svc traefik
+NAME      TYPE           CLUSTER-IP     EXTERNAL-IP   PORT(S)                      AGE
+traefik   LoadBalancer   10.43.106.92   10.60.0.2     80:30791/TCP,443:31464/TCP   25m
+$ curl -s -o /dev/null -w '%{http_code} %{time_total}s\n' -H 'Host: kfp.lab.internal' http://127.0.0.1/
+200 0.005056s
+200 0.002738s
+200 0.002476s
+$ curl -s -H 'Host: kfp.lab.internal' http://127.0.0.1/ | grep -o '<title>[^<]*</title>'
+<title>Kubeflow Pipelines</title>
+$ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1/            (no host name: Traefik has no route)
+404
+$ curl -s -o /dev/null -w '%{http_code} %{time_total}s\n' http://127.0.0.1:30080/   (the NodePort, for comparison)
+200 0.001443s
