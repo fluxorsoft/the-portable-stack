@@ -1,0 +1,21 @@
+
+✓ main checks · 46087541005
+Triggered via push about 1 minute ago
+
+JOBS
+✓ checks in 40s (ID 140800545619)
+
+For more information about the job, try: gh run view --job=140800545619
+View this run on GitHub: https://github.com/fluxorsoft/the-portable-stack/actions/runs/46087541005
+Set up job	﻿2026-11-28T00:22:35.5690273Z Current runner version: '2.338.2'
+Run actions/setup-python@v7	2026-11-28T00:22:37.2963192Z   python-version: 3.11
+Lint (ruff)	2026-11-28T00:23:02.1256172Z All checks passed!
+Compile every pipeline	2026-11-28T00:23:02.9503547Z compiled drift_pipeline.yaml
+Compile every pipeline	2026-11-28T00:23:03.4388862Z compiled lapse_pipeline.yaml
+Compile every pipeline	2026-11-28T00:23:03.9331344Z compiled scoring_pipeline.yaml
+Compile every pipeline	2026-11-28T00:23:04.4834120Z compiled training_pipeline.yaml
+dbt parse	2026-11-28T00:23:07.6400724Z [0m00:23:07  Performance info: /home/runner/work/the-portable-stack/the-portable-stack/dbt/target/perf_info.json
+shellcheck	2026-11-28T00:23:08.4359498Z ShellCheck - shell script analysis tool
+shellcheck	2026-11-28T00:23:08.4360394Z version: 0.11.0
+docker compose config	2026-11-28T00:23:09.6613247Z [36;1mdocker compose --profile tools config --quiet && echo "compose.yaml is valid"[0m
+docker compose config	2026-11-28T00:23:10.0408964Z compose.yaml is valid

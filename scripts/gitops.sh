@@ -8,9 +8,12 @@
 # The access is a deploy key: an SSH key that can read this one repository and nothing else. The private half goes
 # into a Kubernetes secret in namespace argocd (never into git); the public half is added to the repository with
 # `gh repo deploy-key add` (read-only unless you ask for write). Without gh, add .run/gitops/id_ed25519.pub on GitHub
-# by hand: Settings, Deploy keys, Add deploy key, and leave "Allow write access" off.
+# by hand: Settings, Deploy keys, Add deploy key, and leave "Allow write access" off. If GitHub answers "Deploy keys
+# are disabled for this repository", an owner of the organisation must allow them first (organisation Settings,
+# Member privileges, Deploy keys): the live test met exactly that.
 #
-# Memory: Argo CD's seven deployments used about 330 MiB together in the live test, next to the whole stack.
+# Memory: Argo CD (six deployments and the application controller) used 349 MiB together in the live test, next
+# to the whole stack; the application controller alone 224 MiB.
 # shellcheck source=lib.sh
 . "$(dirname "$0")/lib.sh"
 REPO="${REPO:-fluxorsoft/the-portable-stack}"

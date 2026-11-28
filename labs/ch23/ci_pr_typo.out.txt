@@ -1,0 +1,32 @@
+
+X ci-demo-typo checks fluxorsoft/the-portable-stack#1 · 46087714636
+Triggered via pull_request less than a minute ago
+
+JOBS
+X checks in 23s (ID 140801112465)
+  ✓ Set up job
+  ✓ Run actions/checkout@v7
+  ✓ Run actions/setup-python@v7
+  ✓ Install the pinned packages the checks need
+  ✓ Lint (ruff)
+  X Compile every pipeline
+  - dbt parse
+  - shellcheck
+  - docker compose config
+  - Post Run actions/setup-python@v7
+  ✓ Post Run actions/checkout@v7
+  ✓ Complete job
+
+ANNOTATIONS
+X Process completed with exit code 1.
+checks: .github#33
+
+
+To see what failed, try: gh run view 46087714636 --log-failed
+View this run on GitHub: https://github.com/fluxorsoft/the-portable-stack/actions/runs/46087714636
+Compile every pipeline	2026-11-28T00:24:55.5084825Z compiled drift_pipeline.yaml
+Compile every pipeline	2026-11-28T00:24:56.0361604Z compiled lapse_pipeline.yaml
+Compile every pipeline	2026-11-28T00:24:56.4973528Z AttributeError: module 'kfp.dsl' has no attribute 'PIPELINE_JOB_ID_PLACEHOLDR'. Did you mean: 'PIPELINE_JOB_ID_PLACEHOLDER'?
+Compile every pipeline	2026-11-28T00:24:56.5929581Z ##[error]Process completed with exit code 1.
+checks	fail	23s	https://github.com/fluxorsoft/the-portable-stack/actions/runs/46087714636/job/140801112465	
+PR #1 CLOSED at 2026-11-28T00:25:45Z
