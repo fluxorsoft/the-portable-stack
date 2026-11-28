@@ -1,0 +1,6 @@
+python pipelines/training_pipeline.py --schedule --host http://gift-kfp-control-plane:30080
+compiled training_pipeline.yaml
+recurring run b9f7a071-bd04-48c2-86fc-cbe9a0455d15: cron '0 0 5 * * 1' (seconds first; UTC)
+paused: status DISABLED
+gift-weekly-drift                DISABLED  cron '0 0 6 * * 1'    max_concurrency 1
+gift-lapse-risk-weekly-retrain   DISABLED  cron '0 0 5 * * 1'    max_concurrency 1

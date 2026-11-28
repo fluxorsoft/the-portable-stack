@@ -1,14 +1,15 @@
-"""Chapters 6, 8 and 9: the full lapse-risk pipeline: contract, extract, train, evaluate, gate, register.
+"""Chapters 11 to 13 and 15: the full lapse-risk pipeline: contract, extract, train, evaluate, gate, register.
 
     python pipelines/training_pipeline.py --run --wait [--margin 0.005] [--max-depth 6 --learning-rate 0.1]
+    python pipelines/training_pipeline.py --schedule      # Chapter 22: weekly retraining, created paused
 
 Six steps, all on your own cluster:
   1. check the data contract in PostgreSQL, and stop if it is broken;
-  2. to 4. extract, train and evaluate, as in Chapter 5 (with the settings as parameters);
+  2. to 4. extract, train and evaluate, as in Chapter 10 (with the settings as parameters);
   5. the gate: compare with the champion in the Kubeflow Model Registry, and refuse a worse model;
   6. register the new version in the registry (only if the gate passed), with its scores and where its files are.
 The registry has no "aliases" like a cloud registry. A version's stage is a property on it: "candidate" when the
-pipeline registers it, "champion" only when a person promotes it (deploy/promote.py, Chapter 9).
+pipeline registers it, "champion" only when a person promotes it (deploy/promote.py, Chapter 16).
 """
 
 import argparse
@@ -19,7 +20,7 @@ from kfp import Client, compiler, dsl, kubernetes
 from kfp.dsl import Dataset, Input, Metrics, Model, Output
 
 sys.path.insert(0, str(Path(__file__).parent))
-from lapse_pipeline import TRAINING_SQL, extract  # noqa: E402  the same SQL and extract step as Chapter 5
+from lapse_pipeline import TRAINING_SQL, extract  # noqa: E402  the same SQL and extract step as Chapter 10
 
 PACKAGES = ["pandas==2.2.3", "pyarrow==18.1.0", "xgboost==2.1.4", "scikit-learn==1.6.1", "psycopg[binary]==3.2.3"]
 REGISTRY = ["model-registry==0.3.18"]
@@ -185,9 +186,22 @@ def main(a) -> int:
     out = Path(__file__).with_suffix(".yaml")
     compiler.Compiler().compile(training_pipeline, str(out))
     print("compiled", out.name)
-    if not a.run:
+    if not (a.run or a.schedule):
         return 0
     client = Client(host=a.host)
+    if a.schedule:
+        # Chapter 22: retrain every week on the newest data. A recurring run is created enabled, so it is paused at
+        # once: a person turns it on when the team is ready to review a candidate every week. Each run ends at the
+        # gate; nothing it trains is promoted without a person (deploy/review.py, then deploy/promote.py).
+        exp = client.create_experiment("gift-lapse-risk")
+        job = client.create_recurring_run(
+            exp.experiment_id, job_name="gift-lapse-risk-weekly-retrain", pipeline_package_path=str(out),
+            cron_expression=a.cron, max_concurrency=1, enable_caching=False,
+            params={"margin": a.margin, "max_depth": a.max_depth, "learning_rate": a.learning_rate})
+        print(f"recurring run {job.recurring_run_id}: cron '{a.cron}' (seconds first; UTC)")
+        client.disable_recurring_run(job.recurring_run_id)
+        print(f"paused: status {client.get_recurring_run(job.recurring_run_id).status}")
+        return 0
     run = client.create_run_from_pipeline_package(
         str(out), run_name="gift-lapse-risk-full", experiment_name="gift-lapse-risk", enable_caching=a.cache,
         arguments={"margin": a.margin, "max_depth": a.max_depth, "learning_rate": a.learning_rate})
@@ -209,4 +223,6 @@ if __name__ == "__main__":
     ap.add_argument("--run", action="store_true")
     ap.add_argument("--wait", action="store_true")
     ap.add_argument("--cache", action="store_true")
+    ap.add_argument("--schedule", action="store_true", help="create the weekly recurring run, then pause it")
+    ap.add_argument("--cron", default="0 0 5 * * 1", help="KFP cron, seconds first: 05:00 UTC every Monday")
     sys.exit(main(ap.parse_args()))
