@@ -1,0 +1,32 @@
+python deploy/serve.py --registry http://gift-kfp-control-plane:30081  \
+	| kubectl --context kind-gift-kfp apply -f -
+inferenceservice.serving.kserve.io/gift-lapse-risk unchanged
+kubectl --context kind-gift-kfp -n gift-serving delete inferenceservice,deployment,service,configmap -l gift/part=canary --ignore-not-found
+inferenceservice.serving.kserve.io "gift-lapse-risk-canary" deleted from gift-serving namespace
+deployment.apps "gift-lapse-risk-canary-predictor" deleted from gift-serving namespace
+deployment.apps "gift-lapse-risk-split" deleted from gift-serving namespace
+service "gift-lapse-risk-canary-predictor" deleted from gift-serving namespace
+service "gift-lapse-risk-split" deleted from gift-serving namespace
+service "gift-lapse-risk-split-nodeport" deleted from gift-serving namespace
+configmap "gift-lapse-risk-split" deleted from gift-serving namespace
+kubectl --context kind-gift-kfp -n gift-serving wait inferenceservice --all --for=condition=Ready --timeout=10m
+inferenceservice.serving.kserve.io/gift-lapse-risk condition met
+
+real	0m6.375s
+user	0m3.398s
+sys	0m0.817s
+NAME                                                 URL                                               READY   PREV   LATEST   PREVROLLEDOUTREVISION   LATESTREADYREVISION   AGE
+inferenceservice.serving.kserve.io/gift-lapse-risk   http://gift-lapse-risk-gift-serving.example.com   True                                                                  83m
+
+NAME                                        READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/gift-lapse-risk-predictor   1/1     1            1           83m
+
+NAME                                TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)        AGE
+service/gift-lapse-risk-nodeport    NodePort    10.96.208.41    <none>        80:30082/TCP   112m
+service/gift-lapse-risk-predictor   ClusterIP   10.96.127.195   <none>        80/TCP         83m
+python tools/call_model.py --customers 200 --model http://gift-kfp-control-plane:30082 --registry http://gift-kfp-control-plane:30081
+/work/tools/call_model.py:44: UserWarning: User access token is missing
+  mr = ModelRegistry(server_address=host, port=int(port), author="call", is_secure=False)
+00:05:44.831 - model-registry:WARNING: Server address protocol is http://, but port is not 80 or ending with 80. You may want to verify the configuration is correct.
+champion v4: 200 calls; latency median 7.3 ms, 95th percentile 11.2 ms
+average risk 0.285; 44 to call, 19 to email

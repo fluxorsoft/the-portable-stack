@@ -1,0 +1,9 @@
+python pipelines/training_pipeline.py --run --wait --host http://gift-kfp-control-plane:30080 --max-depth 4 \
+	--learning-rate 0.2
+compiled training_pipeline.yaml
+run 73478588-f943-40ed-a477-3bc0ce78211e
+state: SUCCEEDED
+
+real	32m21.412s
+user	0m46.550s
+sys	0m6.506s

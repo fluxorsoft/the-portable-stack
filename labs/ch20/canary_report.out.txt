@@ -1,0 +1,23 @@
+KUBECTL="kubectl --context kind-gift-kfp" python labs/ch20/canary_report.py --calls 500 --model http://gift-kfp-control-plane:30083 --registry http://gift-kfp-control-plane:30081 \
+	--kfp http://gift-kfp-control-plane:30080
+champion v4 (InferenceService gift-lapse-risk), challenger v5 (gift-lapse-risk-canary); router: v4 90%, v5 10%
+
+500 calls to http://gift-kfp-control-plane:30083; headers of the first answer: Connection: close, Content-Length: 36, Content-Type: application/json, Server: nginx/1.27.4, X-Model-Version: v4
+
+witness 1, the router's X-Model-Version header: v4 451, v5 49
+witness 2, each answer matched to the two models' own scores:
+  v4:  451 calls (90.2%); latency median 5.7 ms, 95th percentile 8.2 ms; average risk 0.272
+  v5:   49 calls (9.8%); latency median 6.0 ms, 95th percentile 9.4 ms; average risk 0.270
+  unmatched answers: 0, failed calls: 0; the two models give the same score to 0.0% of these customers
+  header and score name the same version for 500 of 500 calls
+witness 3, each predictor pod's request log:
+  gift-lapse-risk-canary-predictor-744fb7b959-sf5xc: 49 predict requests
+  gift-lapse-risk-predictor-5c86bcb77c-vkfz7: 451 predict requests
+
+the decision rule:
+  PASS  split worked: challenger share 9.8% within 5% to 15%, 0 failed calls
+  PASS  not slower: median 6.0 ms against a limit of 7.7 ms
+  PASS  not worse offline: test AUC 0.9102 against champion 0.9098 (margin 0.005)
+  PASS  same customers, action changed for 6.8% (limit 10%)
+
+DECISION: PROMOTE v5 (a person runs make promote)

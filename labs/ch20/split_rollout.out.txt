@@ -1,0 +1,9 @@
+Waiting for deployment "gift-lapse-risk-predictor" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "gift-lapse-risk-predictor" rollout to finish: 1 old replicas are pending termination...
+deployment "gift-lapse-risk-predictor" successfully rolled out
+NAME                                         READY   STATUS        RESTARTS   AGE
+gift-lapse-risk-predictor-5c86bcb77c-kkz4t   1/1     Terminating   0          77m
+gift-lapse-risk-predictor-5cdfddcfbd-n4vsm   1/1     Running       0          30s
+NAME                                   DESIRED   CURRENT   READY   AGE   CONTAINERS         IMAGES                     SELECTOR
+gift-lapse-risk-predictor-5c86bcb77c   0         0         0       77m   kserve-container   kserve/xgbserver:v0.21.0   app=isvc.gift-lapse-risk-predictor,pod-template-hash=5c86bcb77c
+gift-lapse-risk-predictor-5cdfddcfbd   1         1         1       30s   kserve-container   kserve/xgbserver:v0.21.0   app=isvc.gift-lapse-risk-predictor,pod-template-hash=5cdfddcfbd

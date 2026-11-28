@@ -1,0 +1,17 @@
+python deploy/serve.py --registry http://gift-kfp-control-plane:30081 --canary v5 --percent 10 \
+	| kubectl --context kind-gift-kfp apply -f -
+inferenceservice.serving.kserve.io/gift-lapse-risk configured
+inferenceservice.serving.kserve.io/gift-lapse-risk-canary created
+configmap/gift-lapse-risk-split created
+deployment.apps/gift-lapse-risk-split created
+service/gift-lapse-risk-split created
+service/gift-lapse-risk-split-nodeport created
+kubectl --context kind-gift-kfp -n gift-serving wait inferenceservice --all --for=condition=Ready --timeout=10m
+inferenceservice.serving.kserve.io/gift-lapse-risk condition met
+inferenceservice.serving.kserve.io/gift-lapse-risk-canary condition met
+kubectl --context kind-gift-kfp -n gift-serving rollout status deployment/gift-lapse-risk-split --timeout=5m
+deployment "gift-lapse-risk-split" successfully rolled out
+
+real	1m2.563s
+user	0m4.376s
+sys	0m2.527s
