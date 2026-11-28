@@ -202,24 +202,42 @@ live test of 27 November 2026):
 
 ## The labs, chapter by chapter
 
-The book's chapters and what each uses here. Parts 1 to 4 need no cloud account.
+The book's chapters and what each uses here. The folder `labs/chNN` holds chapter NN's expected outputs (and its
+script, when the lab has one of its own), to compare with yours. Everything up to Chapter 24 runs on your laptop,
+with no cloud account.
 
 | Chapter | Lab | In this repository |
 |---|---|---|
 | 1. Why open source, and what it costs you | Read the stack above | This README |
-| 2. Kubernetes in one chapter | A cluster in one command | `make up` (the cluster step), [`kind/`](kind) |
-| 3. Data into PostgreSQL, then dbt | Generate, load bronze, `dbt build` | `make data`, [`data/`](data), [`dbt/`](dbt), [`compose.yaml`](compose.yaml) |
-| 4. Kubeflow Pipelines on your laptop | Install KFP, open the UI | `make up` (the KFP step), `make forward` |
-| 5. Your first pipeline | Extract, train, evaluate | `python pipelines/lapse_pipeline.py --run --wait` |
-| 6. Data contracts as a step | A step that stops a bad run | `check_contract` in [`pipelines/training_pipeline.py`](pipelines/training_pipeline.py) |
-| 7. Tracking and reproducibility with KFP | Experiments, metrics, lineage, caching | `make train`, then the KFP UI; `--cache` reuses unchanged steps |
-| 8. Evaluation gates | A gate against the champion | `gate` in [`pipelines/training_pipeline.py`](pipelines/training_pipeline.py); `--margin` |
-| 9. The Kubeflow Model Registry and promotion | Register, review, promote | [`k8s/model-registry`](k8s/model-registry), `make promote`, [`deploy/promote.py`](deploy/promote.py), [`labs/ch09`](labs/ch09) |
-| 10. Serving with KServe | Serve the champion, call it | [`k8s/serving`](k8s/serving), `make serve`, `make call`, [`labs/ch10`](labs/ch10) |
-| 11. Canaries and A/B tests | Send 10% to a new version | `make serve CANARY=v2 PERCENT=10` |
-| 12 to 15 | Drift, retraining, CI/CD, evidence | Added as the chapters are written |
-| 16. From laptop to any cloud | Move the stack | [Moving to EKS, AKS, GKE or on-premises](#moving-to-eks-aks-gke-or-on-premises) |
-| 17 and 18 | Running it yourself; end to end | Added as the chapters are written |
+| 2. Machine learning from zero | Concepts | |
+| 3. Governance: what it means for an organisation | Concepts | |
+| 4. Containers and Kubernetes on your laptop | A cluster in one command | `make up` (the cluster step), [`kind/`](kind) |
+| 5. Securing a Kubernetes MLOps estate | Namespaces, network policy, secrets, pins | [`k8s/serving/namespace.yaml`](k8s/serving/namespace.yaml), [`versions.env`](versions.env), `make check` |
+| 6. Data and data quality | Concepts | |
+| 7. Data into PostgreSQL, then dbt | Generate, load bronze, `dbt build` | `make data`, [`data/`](data), [`dbt/`](dbt), [`compose.yaml`](compose.yaml) |
+| 8. Features without leakage | Point-in-time features | the gold models in [`dbt/`](dbt) |
+| 9. Kubeflow Pipelines on your laptop | Install KFP, open the UI | `make up` (the KFP step), `make forward` |
+| 10. Your first pipeline | Extract, train, evaluate | `python pipelines/lapse_pipeline.py --run --wait` |
+| 11. Data contracts as a step | A step that stops a bad run | `check_contract` in [`pipelines/training_pipeline.py`](pipelines/training_pipeline.py) |
+| 12. Tracking and reproducibility with KFP | Experiments, metrics, lineage, caching | `make train`, then the KFP UI; `--cache` reuses unchanged steps |
+| 13. Evaluation gates | A gate against the champion | `gate` in [`pipelines/training_pipeline.py`](pipelines/training_pipeline.py); `--margin` |
+| 14. Explaining a model | TreeSHAP drivers, one customer, AUC by country and tier | `make explain`, [`labs/ch14`](labs/ch14) |
+| 15. The Kubeflow Model Registry | Versions and their stage | [`k8s/model-registry`](k8s/model-registry), the `register` step |
+| 16. Promotion with an approval, and rollback | A person promotes; `ml.model_approvals` | `make promote`, [`deploy/promote.py`](deploy/promote.py), [`labs/ch16`](labs/ch16) |
+| 17. Batch scoring | This week's list in `ml.weekly_at_risk` | `make score`, [`pipelines/scoring_pipeline.py`](pipelines/scoring_pipeline.py), [`labs/ch17`](labs/ch17) |
+| 18. Serving layers and online features | Concepts | |
+| 19. Serving with KServe | Serve the champion, call it | [`k8s/serving`](k8s/serving), `make serve`, `make call`, [`labs/ch19`](labs/ch19) |
+| 20. Canaries and A/B tests | 10% to a challenger, 500 calls, a written rule, rollback | `make serve CANARY=v5 PERCENT=10`, `make canary-report`, `make serve`, [`labs/ch20`](labs/ch20) |
+| 21. Monitoring drift | This week against the training weeks; broken tracking; a paused schedule | `make drift`, `make drift-broken`, `make drift-schedule`, [`pipelines/drift_pipeline.py`](pipelines/drift_pipeline.py), [`labs/ch21`](labs/ch21) |
+| 22. Retraining with a person in the loop | A paused weekly retrain, one run, the review | `make retrain-schedule`, `make train`, `make review`, [`deploy/review.py`](deploy/review.py), [`labs/ch22`](labs/ch22) |
+| 23. CI/CD and GitOps | Checks on every pull request; Argo CD syncing `k8s/serving` | [`.github/workflows/checks.yml`](.github/workflows/checks.yml), `make gitops`, [`k8s/gitops`](k8s/gitops), [`labs/ch23`](labs/ch23) |
+| 24. Running it yourself | Lineage, backup and a restore test, upgrades, cost | `make lineage`, `make backup`, `make upgrades`, `make cost`, [`labs/ch24`](labs/ch24) |
+| 25. From laptop to any cloud | Move the stack | [Moving to EKS, AKS, GKE or on-premises](#moving-to-eks-aks-gke-or-on-premises) |
+| 26. End to end | | Added as the chapter is written |
+| 27. Where a platform helps: Pipewright | Concepts | |
+
+The measured results of these labs, and what had to be fixed to get them, are in
+[`docs/live-test-2026-11-28-labs.md`](docs/live-test-2026-11-28-labs.md).
 
 ## Step by step, without make
 
@@ -387,7 +405,8 @@ is what your laptop stands in for:
   Manager, or Vault), synced into Kubernetes by a tool such as the External Secrets Operator. Never put a password in
   git.
 
-Chapter 16 walks through the move; Chapter 17 covers upgrades, backups and security once it is yours to run.
+Chapter 25 walks through the move; Chapter 24 covers lineage, backups, upgrades and cost once it is yours
+to run, and Chapter 5 security.
 
 ## Troubleshooting
 
@@ -522,6 +541,42 @@ make forward
 make train
 ```
 
+### A canary with canaryTrafficPercent sends every call to the new version
+
+You set `canaryTrafficPercent: 10` on the InferenceService, and all the calls go to the new version. KServe splits
+traffic itself only in Serverless mode (Knative) or, from v0.21, through Gateway API routes. In Standard mode with
+no ingress, as here, the field only rolls the one Deployment over to the new model: the live test measured 500 of
+500 calls answered by the challenger. `make serve CANARY=v5 PERCENT=10` therefore runs the challenger as a second
+InferenceService and puts a small nginx router in front of both (see [`deploy/serve.py`](deploy/serve.py)).
+
+### The canary's calls fail with 404
+
+KServe names each model after its InferenceService, so the challenger in `gift-lapse-risk-canary` answers at
+`/v1/models/gift-lapse-risk-canary:predict`, not at the champion's path. The router renames the path for it. Before
+that fix, the live test's 43 challenger calls all failed with 404, and the decision rule said ROLL BACK.
+
+### kubectl get application says "not found" for the Argo CD Application
+
+KFP installs a kind called Application too (`applications.app.k8s.io`), and `kubectl get application` finds that one.
+Use the full name: `kubectl -n argocd get applications.argoproj.io gift-serving`.
+
+### Argo CD: "ssh: unable to authenticate" and "Deploy keys are disabled for this repository"
+
+Argo CD reads the repository with a deploy key. If `gh repo deploy-key add` answers `HTTP 422 ... Deploy keys are
+disabled for this repository`, the GitHub organisation does not allow deploy keys; an owner must allow them
+(organisation Settings, Member privileges). Until then the Application shows `Unknown` with `ssh: handshake failed:
+ssh: unable to authenticate`.
+
+### Everything slows down, and the KFP UI restarts again and again
+
+`ml-pipeline-ui` is in `CrashLoopBackOff` (`Container ml-pipeline-ui failed liveness probe`), `make train` stops with
+`Connection refused` on port 30080, and `kube-controller-manager` restarts too. The Docker VM ran out of CPU and
+memory: in the live test, building the toolbox image (`docker compose build`, 17 minutes 45 seconds) while a
+training run was running pushed the load average to 106 on 12 CPUs, and every probe in the cluster timed out. Do
+not build images, or run other heavy containers, while a pipeline runs. The run itself goes on inside the cluster;
+the `--wait` of the pipeline scripts now keeps waiting while the API is away. If the UI stays in back-off after the
+load has gone, `kubectl -n kubeflow delete pod -l app=ml-pipeline-ui` starts it at once.
+
 ### Something else
 
 `make status` shows each part and any pod that is not running. Then `kubectl -n <namespace> describe pod <pod>` and
@@ -621,16 +676,18 @@ The database runs in UTC (see `compose.yaml`), so a date always means a UTC date
 | [`docker/runner.Dockerfile`](docker/runner.Dockerfile) | The runner: the toolbox plus make, kind, kubectl and the docker CLI (Windows and antivirus) |
 | [`requirements.txt`](requirements.txt), [`constraints.txt`](constraints.txt) | The Python packages, pinned |
 | [`kind/`](kind) | The kind cluster, with and without fixed ports |
-| [`scripts/`](scripts) | `up`, `down`, `status`, `forward`, `check-pins` (bash), and PowerShell wrappers |
+| [`scripts/`](scripts) | `up`, `down`, `status`, `forward`, `check-pins`, `gitops` (bash), and PowerShell wrappers |
 | [`k8s/model-registry/`](k8s/model-registry) | The Model Registry on our PostgreSQL |
-| [`k8s/serving/`](k8s/serving) | The serving namespace and its service account |
+| [`k8s/serving/`](k8s/serving) | The serving namespace, its service account, and the champion's InferenceService |
 | [`k8s/access/`](k8s/access) | NodePort services for the toolbox and fixed ports |
+| [`k8s/gitops/`](k8s/gitops) | The Argo CD Application that keeps `k8s/serving` in step with main (Chapter 23) |
 | [`data/`](data) | The data generator and the bronze loader |
 | [`dbt/`](dbt) | The dbt project: silver and gold |
-| [`pipelines/`](pipelines) | The KFP pipelines (Chapters 5 to 8) |
-| [`deploy/`](deploy) | Promotion and serving (Chapters 9 to 11) |
-| [`tools/`](tools) | Calling the served model |
-| [`labs/`](labs) | Expected outputs of the labs, to compare with yours |
+| [`pipelines/`](pipelines) | The KFP pipelines: training (Chapters 10 to 13, 22), scoring (17), drift (21) |
+| [`deploy/`](deploy) | Promotion, serving, the canary router and the review (Chapters 16, 19, 20 and 22) |
+| [`tools/`](tools) | Calling the served model, and helpers the labs share (`stack.py`) |
+| [`labs/`](labs) | `labs/chNN` = chapter NN: the lab scripts that belong to one chapter, and expected outputs |
+| [`.github/workflows/`](.github/workflows) | The checks on every pull request (Chapter 23) |
 | [`docs/diagrams/`](docs/diagrams) | The diagrams in this README, as draw.io sources and PNGs |
 
 ## Licence
