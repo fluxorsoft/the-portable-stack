@@ -1,0 +1,29 @@
+KUBECTL="kubectl --context kind-gift-kfp" bash labs/ch24/backup.sh
+
+==> Backing up PostgreSQL into .run/backups/20261128-010550
+    no mlflow database (this stack has no MLflow): nothing to back up there
+    gift              165748 KiB in 51 s
+    model_registry        45 KiB in 1 s
+
+==> Backing up KFP's MySQL (mlpipeline, metadb, cachedb)
+    kfp-mysql.sql       3549 KiB in 2 s
+
+==> Restore test: PostgreSQL
+NOTICE:  database "restore_test_gift" does not exist, skipping
+    gift            restored in 70 s: 19 tables, 7389459 rows, every count the same
+NOTICE:  database "restore_test_model_registry" does not exist, skipping
+ERROR:  relation "public.artifact" does not exist
+... the same error for 30 tables in all (two passes over 15 MLMD-style tables)
+    model_registry: RESTORE DIFFERS
+16,17c16,17
+< public.artifact_property_options 0
+< public.context_property_options 0
+---
+> public.artifact_property_options 2
+> public.context_property_options 14
+make: *** [Makefile:156: backup] Error 1
+
+real	2m43.517s
+user	0m4.952s
+sys	0m8.785s
+(fixed: table names quoted with quote_ident, and materialized views left out of the comparison)

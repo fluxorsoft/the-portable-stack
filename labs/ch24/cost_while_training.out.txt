@@ -1,0 +1,28 @@
+# measured while the Chapter 22 training run was running (its train step)
+python labs/ch24/cost.py
+Docker: 12 CPUs, 7,745 MiB of memory for all containers
+
+1. The stack's containers (docker stats)
+   gift-postgres              memory   184.6MiB   CPU   0.00%
+   gift-kfp-control-plane     memory   4.513GiB   CPU 737.55%
+   kfp-anywhere-runner        memory   214.8MiB   CPU   0.10%
+   all three                  memory  5,021 MiB   (65% of Docker's memory)
+
+2. Inside the node, by namespace (crictl stats: memory in use, CPU now)
+   kube-system            8 containers   memory  1,889 MiB   CPU 3.11 cores
+   kubeflow              17 containers   memory  1,257 MiB   CPU 0.93 cores
+   argocd                 7 containers   memory    277 MiB   CPU 0.04 cores
+   gift-serving           1 containers   memory    173 MiB   CPU 0.01 cores
+   cert-manager           3 containers   memory    138 MiB   CPU 0.01 cores
+   kserve                 4 containers   memory     84 MiB   CPU 0.04 cores
+   local-path-storage     1 containers   memory     13 MiB   CPU 0.00 cores
+   all                   41 containers   memory  3,831 MiB   CPU 4.14 cores
+
+3. What the pods have asked for (requests), against what the node can give
+   allocatable: cpu: 12, memory: 7931084Ki
+   cpu          requests 2154m (17%), limits 2400m (20%)
+   memory       requests 4676Mi (60%), limits 2890Mi (37%)
+
+4. Disk
+   images on the node: 21.7 GiB
+   database volume kfp-anywhere_gift-pgdata: 2.588GB

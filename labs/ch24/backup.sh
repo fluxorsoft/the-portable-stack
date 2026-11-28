@@ -48,15 +48,20 @@ printf '    %-15s %8s KiB in %s s\n' "kfp-mysql.sql" "$(( $(wc -c < "$OUT/kfp-my
 
 say "Restore test: PostgreSQL"
 count_pg() {  # count_pg <database>: the row count of every table, one "schema.table count" per line
-  "${PG[@]}" psql -U gift -d "$1" -tA -F' ' -c "select schemaname || '.' || relname from pg_stat_user_tables
-    order by 1" | while read -r tbl; do
+  # Tables only, with their names quoted: the registry's tables have capitals in their names (Artifact, Context),
+  # and its two materialized views (*_property_options) are left out, because pg_restore refreshes them, so a
+  # restored copy has rows where the original, never refreshed, has none. They are derived, not data.
+  "${PG[@]}" psql -U gift -d "$1" -tA -c "select quote_ident(n.nspname) || '.' || quote_ident(c.relname)
+    from pg_class c join pg_namespace n on n.oid = c.relnamespace where c.relkind in ('r', 'p')
+    and n.nspname not in ('pg_catalog', 'information_schema') and n.nspname not like 'pg_toast%' order by 1" \
+    | while read -r tbl; do
       echo "$tbl $("${PG[@]}" psql -U gift -d "$1" -tAc "select count(*) from $tbl")"
     done
 }
 for db in $dbs; do
   scratch="restore_test_$db"
   t=$(date +%s)
-  "${PG[@]}" dropdb -U gift --if-exists "$scratch"
+  "${PG[@]}" dropdb -U gift --if-exists "$scratch" 2>/dev/null
   "${PG[@]}" createdb -U gift "$scratch"
   docker exec -i gift-postgres pg_restore -U gift -d "$scratch" --no-owner --exit-on-error < "$OUT/$db.dump"
   restore_s=$(secs "$t")

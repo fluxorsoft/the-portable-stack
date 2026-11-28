@@ -1,0 +1,25 @@
+KUBECTL="kubectl --context kind-gift-kfp" bash labs/ch24/backup.sh
+
+==> Backing up PostgreSQL into .run/backups/20261128-010916
+    no mlflow database (this stack has no MLflow): nothing to back up there
+    gift              165748 KiB in 44 s
+    model_registry        45 KiB in 0 s
+
+==> Backing up KFP's MySQL (mlpipeline, metadb, cachedb)
+    kfp-mysql.sql       3549 KiB in 3 s
+
+==> Restore test: PostgreSQL
+    gift            restored in 54 s: 19 tables, 7389459 rows, every count the same
+    model_registry  restored in 2 s: 16 tables, 184 rows, every count the same
+
+==> Restore test: KFP's ML Metadata (metadb) into a scratch MySQL database
+    metadb          restored in 3 s: 15 tables, 1071 rows, every count the same
+
+==> Done: 166M in .run/backups/20261128-010916
+    gift.dump               169726012 bytes
+    kfp-mysql.sql             3634671 bytes
+    model_registry.dump         46119 bytes
+
+real	2m41.529s
+user	0m7.787s
+sys	0m10.478s
