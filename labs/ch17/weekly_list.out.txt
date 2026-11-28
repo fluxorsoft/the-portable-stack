@@ -1,0 +1,23 @@
+python pipelines/scoring_pipeline.py --run --wait --host http://gift-kfp-control-plane:30080
+compiled scoring_pipeline.yaml
+run a64711cc-41cd-4ede-a3f1-087a2dd9e74c
+state: SUCCEEDED
+ml.weekly_at_risk, week 2026-11-09, scored by v4: call 1795 (average risk 0.823)
+ml.weekly_at_risk, week 2026-11-09, scored by v4: email 922 (average risk 0.559)
+
+real	9m7.360s
+user	0m13.166s
+sys	0m4.069s
+ score_week | model_version |             pipeline_run             | rows | customers 
+------------+---------------+--------------------------------------+------+-----------
+ 2026-11-09 | v4            | a64711cc-41cd-4ede-a3f1-087a2dd9e74c | 2717 |      2717
+(1 row)
+
+ customer_id | risk  | action 
+-------------+-------+--------
+ C107098     | 0.976 | call
+ C105822     | 0.974 | call
+ C104905     | 0.972 | call
+(3 rows)
+
+(the second run of the week replaced the first run's rows: one run id, 2,717 rows, no customer twice)
