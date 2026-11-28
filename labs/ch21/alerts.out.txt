@@ -1,0 +1,7 @@
+           raised_at           |     variant     | score_week | worst_feature | worst | n |                                            drifted_features                                            
+-------------------------------+-----------------+------------+---------------+-------+---+--------------------------------------------------------------------------------------------------------
+ 2026-11-28 00:07:23.607414+00 | as_is           | 2026-11-09 | tenure_days   | 0.387 | 2 | {tenure_days,loyalty_tier}
+ 2026-11-28 00:10:30.779203+00 | broken_tracking | 2026-11-09 | tenure_days   | 0.387 | 7 | {tenure_days,loyalty_tier,active_days_30d,sessions_30d,add_to_cart_30d,product_views_30d,searches_30d}
+(2 rows)
+
+(the rows of the first broken-tracking run, which zeroed the training weeks as well and so found no web drift, were deleted)

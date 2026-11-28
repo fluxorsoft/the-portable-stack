@@ -1,0 +1,5 @@
+deleted the first recurring run (compiled before the broken-tracking fix)
+python pipelines/drift_pipeline.py --schedule --host http://gift-kfp-control-plane:30080
+compiled drift_pipeline.yaml
+recurring run 3c120d8e-e466-4c26-89d2-63f1e37f70d8: cron '0 0 6 * * 1' (seconds first; UTC)
+paused: status DISABLED; resume it in the KFP UI (Recurring Runs) or with enable_recurring_run()

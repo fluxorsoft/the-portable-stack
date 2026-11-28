@@ -1,0 +1,33 @@
+All checks passed!
+python pipelines/drift_pipeline.py --run --wait --broken --host http://gift-kfp-control-plane:30080
+compiled drift_pipeline.yaml
+run dbc8dbd9-7422-4bc8-bb54-7569dcf01e76
+state: SUCCEEDED
+ml.drift_reports, week 2026-11-09 (broken_tracking): 8400 customers against 279898 training rows
+  DRIFT tenure_days                0.387  jensen_shannon
+  DRIFT loyalty_tier               0.256  l_infinity
+  DRIFT active_days_30d            0.247  jensen_shannon
+  DRIFT sessions_30d               0.177  jensen_shannon
+  DRIFT add_to_cart_30d            0.171  jensen_shannon
+  DRIFT product_views_30d          0.154  jensen_shannon
+  DRIFT searches_30d               0.112  jensen_shannon
+        sessions_7d                0.086  jensen_shannon
+        email_opt_in               0.081  l_infinity
+        orders_lifetime            0.073  jensen_shannon
+        days_since_last_order      0.028  jensen_shannon
+        return_rate_180d           0.021  jensen_shannon
+        avg_order_value_90d_gbp    0.020  jensen_shannon
+        distinct_categories_90d    0.020  jensen_shannon
+        avg_resolution_hours_90d   0.006  jensen_shannon
+        tickets_90d                0.006  jensen_shannon
+        complaints_90d             0.004  jensen_shannon
+        spend_90d_gbp              0.002  jensen_shannon
+        orders_90d                 0.002  jensen_shannon
+        country                    0.002  l_infinity
+        orders_30d                 0.001  jensen_shannon
+        open_tickets               0.000  jensen_shannon
+ml.drift_alerts: raised 2026-11-28 00:10 UTC, 7 inputs, worst tenure_days 0.387
+
+real	1m3.101s
+user	0m3.000s
+sys	0m0.345s
