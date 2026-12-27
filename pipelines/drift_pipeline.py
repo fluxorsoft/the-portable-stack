@@ -5,11 +5,11 @@ raises an alert when an input has moved too far.
     python pipelines/drift_pipeline.py --run --wait --broken     # this week, with web tracking broken
     python pipelines/drift_pipeline.py --schedule                # a weekly recurring run, created, then paused
 
-The measures are the ones Vertex AI Model Monitoring uses (Book 2), so the numbers can be compared:
+The measures are the ones Vertex AI Model Monitoring uses by default:
   - numbers: Jensen-Shannon divergence (base 2, so 0 means the same and 1 means nothing in common), over ten buckets
     of equal width across the training weeks' range, with one more bucket each side for values outside it;
   - categories: L-infinity distance, the largest change in any one category's share.
-Every input's score goes to ml.drift_reports; if any is above the threshold (0.1, as in Book 2), one row goes to
+Every input's score goes to ml.drift_reports; if any is above the threshold (0.1), one row goes to
 ml.drift_alerts, naming the inputs. The alert is a row, not an email: whatever watches the table (a dashboard, a
 small job that posts to chat) decides who hears about it.
 """

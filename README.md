@@ -1,7 +1,7 @@
 # The Portable Stack: the labs
 
 The lab repository for **The Portable Stack: Open-Source MLOps with Kubeflow, PostgreSQL and dbt, from a Laptop to
-Any Kubernetes** (Governed MLOps, Book 4).
+Any Kubernetes**.
 
 You build a whole, governed machine learning platform on your own laptop, from open-source parts only, with no cloud
 account: data in PostgreSQL shaped by dbt, pipelines and tracking in Kubeflow Pipelines, a model registry with a
@@ -55,8 +55,8 @@ make call                                        # 200 customers scored by the s
 | **SeaweedFS** | KFP's own artifact store, bundled with KFP 2.18. It keeps run files and model files, and speaks the S3 protocol. | It comes with KFP: you never install or manage it. **There is no MinIO in this stack**; the data lives in PostgreSQL. |
 
 The data is invented: a UK online gift retailer, about 433,000 customer weeks, with the label "did this customer
-stop buying in the next 90 days?" It is the same data, from the same generator and seed, as in the BigQuery books of
-the series, so the numbers can be compared.
+stop buying in the next 90 days?" It comes from a generator with a fixed seed, so your numbers can be compared with the
+book's.
 
 ## What you need
 

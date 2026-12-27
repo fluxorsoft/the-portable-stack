@@ -3,7 +3,7 @@
 #   python deploy/serve.py > k8s/serving/inferenceservice.yaml
 #
 # You do not apply this file to deploy. make serve writes the same YAML from the registry's champion at that moment
-# and applies it (kubectl apply), and a person runs it after make promote. Nothing in Book 4 applies this folder on
+# and applies it (kubectl apply), and a person runs it after make promote. Nothing in this repository applies this folder on
 # its own: CI (Chapter 23) only checks the code.
 apiVersion: serving.kserve.io/v1beta1
 kind: InferenceService

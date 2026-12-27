@@ -33,11 +33,10 @@ test weeks from PostgreSQL with the pipeline's own SQL, and computes TreeSHAP va
 - The SHAP values add up to the model's log-odds for every row (largest difference 6.2e-06): the explanation is
   exact, not an estimate.
 - Drivers: `sessions_30d` 0.964, `days_since_last_order` 0.394, `email_opt_in` 0.312, `orders_lifetime` 0.240,
-  `days_since_last_visit` 0.234. Book 2's champion had the same top three (1.000, 0.395, 0.307).
+  `days_since_last_visit` 0.234.
 - One customer, risk 0.98 on 2026-08-10: `days_since_last_order` +1.10 (323 days), `tenure_days` +0.89,
   `sessions_30d` +0.86 (no sessions); lapsed: yes.
-- AUC by country: Netherlands is the weakest slice, **0.8829** (2,855 rows), against 0.9098 for the UK; Book 2 found
-  the same slice weakest (0.8790). By tier: gold 0.9193, bronze 0.8727, silver 0.8592.
+- AUC by country: Netherlands is the weakest slice, **0.8829** (2,855 rows), against 0.9098 for the UK. By tier: gold 0.9193, bronze 0.8727, silver 0.8592.
 
 ## Chapter 17: batch scoring (`make score`)
 
@@ -46,7 +45,7 @@ reads its model file and this week's active customers from PostgreSQL, scores th
 `ml.weekly_at_risk` (call at 0.7 or more, email from 0.4 to 0.7), with the model version and the run id on every row.
 
 - Week 2026-11-09, 8,400 active customers, scored by v4: **call 1,795** (average risk 0.823), **email 922** (average
-  risk 0.559). Book 2's list for the same week: call 1,798, email 928.
+  risk 0.559).
 - The run took 7 minutes 34 seconds; the second run, 9 minutes 7 seconds (most of it each step installing its
   packages). The second run replaced the first run's rows: one run id, 2,717 rows, no customer twice.
 
@@ -118,23 +117,22 @@ Scores go to `ml.drift_reports`; anything above 0.1 raises one row in `ml.drift_
 
 Week 2026-11-09, 8,400 customers against 279,898 training rows (run in 2 minutes 17 seconds):
 
-| Input | Here | Book 2 (Vertex AI) |
-|---|---|---|
-| `tenure_days` | **0.387** | 0.387 |
-| `loyalty_tier` | **0.256** | 0.256 |
-| `open_tickets` | 0.000 | 0.310 |
-| `email_opt_in` | 0.081 | below 0.1 |
-| everything else | 0.073 or less | below 0.1 |
+| Input | Score |
+|---|---|
+| `tenure_days` | **0.387** |
+| `loyalty_tier` | **0.256** |
+| `open_tickets` | 0.000 |
+| `email_opt_in` | 0.081 |
+| everything else | 0.073 or less |
 
-Two of Book 2's three drifted inputs match to three decimals. `open_tickets` does not: here 1.24% of training rows
-and 1.51% of this week's have an open ticket (0, 1 or 2 tickets in all), so no histogram can make that 0.31. Vertex
-AI's figure for it could not be reproduced from the data; the difference stays as measured. One alert row: 2 inputs,
+`open_tickets` is 0.000: here 1.24% of training rows and 1.51% of this week's have an open ticket (0, 1 or 2 tickets
+in all), so the two distributions are almost the same. One alert row: 2 inputs,
 worst `tenure_days` 0.387.
 
 **Broken tracking** (the six web inputs zeroed this week): 7 inputs above 0.1, alert raised: `active_days_30d` 0.247,
 `sessions_30d` 0.177, `add_to_cart_30d` 0.171, `product_views_30d` 0.154, `searches_30d` 0.112; `sessions_7d` 0.086
-stayed below the threshold, because many training weeks already have no session in 7 days. Vertex AI gave 1.000 for
-all six; how it buckets an input that is all zeros is not documented, and the SQL here keeps one documented method.
+stayed below the threshold, because many training weeks already have no session in 7 days. A method that buckets
+an all-zero input differently can give up to 1.000; the SQL here keeps one documented method.
 
 Fix on the way: **the first broken-tracking run found no web drift at all.** It zeroed the web inputs on the training
 rows as well as this week's, so both sides matched. The zeroing now applies to this week only; the faulty run's 22
@@ -182,7 +180,7 @@ run's metrics, so `tools/stack.py` reads them from KFP's MySQL (`metadb`) throug
 
 ## Chapter 23: CI/CD and GitOps
 
-> **Decision after this test (2026-11-28):** Argo CD was removed from the stack and the repository. Book 4 keeps CI in
+> **Decision after this test (2026-11-28):** Argo CD was removed from the stack and the repository. The book keeps CI in
 > GitHub Actions and leaves deploying as a person's approved step (`make promote`, `make serve`); pull-based GitOps
 > is explained in Chapter 23 as an option for larger teams, not built. The notes below record what was tried.
 

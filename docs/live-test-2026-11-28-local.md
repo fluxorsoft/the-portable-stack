@@ -19,7 +19,7 @@ number below is what the commands printed; the full outputs are in `labs/chNN/*.
 | `ml.model_approvals` append-only: a trigger refuses `UPDATE`, `DELETE`, `TRUNCATE`; applied by `make up` and by `promote.py` | `deploy/model_approvals.sql`, `scripts/up.sh`, `deploy/promote.py` | The table was append-only by convention only |
 | Lineage uses the date the extract recorded, not the run's parameter | `labs/ch24/lineage.py` | A run with `until=latest` would have queried with the word "latest" |
 | Labs: `labs/ch11/contract_break.sh` (break and restore, with a fingerprint), `labs/ch12/row_order.py`, `labs/ch12/run_steps.py` (step states, with `CACHED` from ML Metadata) | `labs/` | To run the chapters' claims |
-| No Argo CD or GitOps left: README lab table, `k8s/serving/*.yaml` comments (the InferenceService there is an example, no longer in the kustomization), `scripts/up.sh`, `deploy/promote.py`'s docstring (a person runs `make promote`, then `make serve`; nothing deploys on its own) | | Book 4 has no GitOps tool |
+| No Argo CD or GitOps left: README lab table, `k8s/serving/*.yaml` comments (the InferenceService there is an example, no longer in the kustomization), `scripts/up.sh`, `deploy/promote.py`'s docstring (a person runs `make promote`, then `make serve`; nothing deploys on its own) | | The book has no GitOps tool |
 
 `make up` ran again first (1 minute 16 seconds on the running stack), and printed
 `table ml.model_approvals: there, append-only (deploy/model_approvals.sql)`.

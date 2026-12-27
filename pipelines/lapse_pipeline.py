@@ -5,7 +5,6 @@
 
 The data comes from PostgreSQL (the gold tables dbt built in Chapter 7). The database password is never in this
 file: each step reads it from the Kubernetes secret `gift-postgres`, which you create once (see the README).
-The split and the model are the same as in Books 1 and 2, so the results can be compared.
 """
 
 import argparse
